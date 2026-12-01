@@ -1,11 +1,19 @@
-<script setup></script>
+<script setup>
+import { RouterView } from 'vue-router'
+import BottomNav from './components/BottomNav.vue'
+import ErrorBanner from './components/ErrorBanner.vue'
+import { useTheme } from './composables/useTheme.js'
+
+const { applyTheme } = useTheme()
+applyTheme()
+</script>
 
 <template>
-  <h1>You did it!</h1>
-  <p>
-    Visit <a href="https://vuejs.org/" target="_blank" rel="noopener">vuejs.org</a> to read the
-    documentation
-  </p>
+  <div class="app-shell">
+    <ErrorBanner />
+    <main class="app-main app-container">
+      <RouterView />
+    </main>
+    <BottomNav />
+  </div>
 </template>
-
-<style scoped></style>

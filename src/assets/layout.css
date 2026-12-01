@@ -1,0 +1,303 @@
+/**
+ * layout.css — Centered App Container, 5-Tab Bottom Navigation, Error Banner & Modal Shell
+ */
+
+/* Constrained responsive container shared by <main> and <BottomNav> */
+.app-container {
+  max-width: var(--container-max-width);
+  margin: 0 auto;
+  width: 100%;
+}
+
+.app-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--space-4) var(--space-4)
+    calc(var(--bottom-nav-height) + var(--space-6) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 640px) {
+  .app-main {
+    padding: var(--space-6) var(--space-6)
+      calc(var(--bottom-nav-height) + var(--space-8) + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ========================================================================
+ * View Header & Shared Structural Utilities
+ * ======================================================================== */
+.view-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.view-title {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--text-color);
+}
+
+.view-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-top: var(--space-1);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.stack-sm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.empty-state {
+  text-align: center;
+  padding: var(--space-8) var(--space-4);
+  background-color: var(--surface-color);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.empty-state__title {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--text-color);
+  margin-bottom: var(--space-1);
+}
+
+/* ========================================================================
+ * Error Banner (ErrorBanner.vue)
+ * ======================================================================== */
+.error-banner {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-banner);
+  background-color: var(--danger-bg);
+  border-bottom: 1px solid var(--danger-border);
+  backdrop-filter: blur(8px);
+}
+
+.error-banner__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.error-banner__message {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.error-banner__close {
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+}
+
+.error-banner__close:hover {
+  background-color: var(--surface-hover);
+}
+
+/* ========================================================================
+ * 5-Tab Fixed Bottom Navigation Bar (BottomNav.vue)
+ * ======================================================================== */
+.bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: var(--z-nav);
+  background-color: color-mix(in srgb, var(--bg-color) 90%, var(--text-color));
+  border-top: 1px solid var(--border-color);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  backdrop-filter: blur(10px);
+}
+
+.bottom-nav__list {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: stretch;
+  height: var(--bottom-nav-height);
+}
+
+.bottom-nav__item {
+  display: flex;
+}
+
+.bottom-nav__btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  padding: var(--space-1) var(--space-1);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  position: relative;
+  transition:
+    color var(--transition-fast),
+    background-color var(--transition-fast);
+}
+
+.bottom-nav__btn:hover {
+  color: var(--text-color);
+  background-color: var(--surface-color);
+}
+
+.bottom-nav__btn--active {
+  color: var(--nav-active-color);
+  background-color: var(--surface-color);
+}
+
+.bottom-nav__btn--active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 20%;
+  right: 20%;
+  height: 3px;
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background-color: var(--nav-active-color);
+}
+
+.bottom-nav__icon {
+  width: 1.35rem;
+  height: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bottom-nav__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Center primary action slot (Add Contact) */
+.bottom-nav__btn--primary .bottom-nav__icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: var(--radius-full);
+  background-color: var(--accent-color);
+  color: var(--accent-text);
+  box-shadow: var(--shadow-sm);
+}
+
+.bottom-nav__btn--primary.bottom-nav__btn--active {
+  color: var(--nav-active-color);
+}
+
+.bottom-nav__btn--primary.bottom-nav__btn--active .bottom-nav__icon {
+  box-shadow: 0 0 0 2px var(--nav-active-color);
+}
+
+@media (min-width: 640px) {
+  .bottom-nav__btn {
+    font-size: var(--text-xs);
+    gap: 0.25rem;
+  }
+}
+
+/* ========================================================================
+ * Modal Overlay & Dialog Shell (ContactDetailModal.vue & Confirmations)
+ * ======================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background-color: var(--overlay-backdrop);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  backdrop-filter: blur(4px);
+}
+
+.modal-dialog {
+  width: 100%;
+  max-width: 680px;
+  max-height: 92dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background-color: var(--surface-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  background-color: var(--surface-color);
+  border-top: 1px solid var(--border-color);
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop {
+    align-items: center;
+    padding: var(--space-4);
+  }
+
+  .modal-dialog {
+    max-height: 88dvh;
+    border-radius: var(--radius-xl);
+  }
+}
