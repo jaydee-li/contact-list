@@ -10,6 +10,7 @@ This document defines the mandatory technical architecture, coding conventions, 
 * **Privacy & Offline Mandate:**
   * **100% Local-First:** Zero cloud databases, zero external backend APIs, zero telemetry, and zero third-party analytics.
   * All contact and tag records live strictly on the user's device inside browser **IndexedDB** (via **Localbase**).
+  * **Online Enhancement Only:** When an internet connection is detected (`navigator.onLine`), the Add/Edit contact form optionally enables an interactive **Leaflet + OpenStreetMap** map picker (`leaflet`) with Nominatim search to populate latitude/longitude coordinates. Offline mode falls back seamlessly to manual coordinate entry.
 
 ---
 
@@ -20,7 +21,9 @@ This document defines the mandatory technical architecture, coding conventions, 
 * **State Management:** **Pinia** using **Setup Store syntax** (`defineStore('name', () => { ... })`).
   * **STRICT PROHIBITION:** Do **not** install or use `pinia-plugin-persistedstate` or any automatic Pinia persistence plugins. State synchronization with Localbase must be explicit inside Pinia actions.
 * **Database Layer:** **Localbase** (IndexedDB wrapper) isolated inside a dedicated storage service layer.
-* **ID & Timestamp Generation:** **UUIDv7** (via lightweight `uuidv7` package or RFC 9562-compliant UUIDv7 utility) for all primary record IDs and mutable `updatedAt` timestamps.
+* **ID & Timestamp Generation:** **UUIDv7** (via `uuid` package: `import { v7 as uuidv7 } from 'uuid'`) for all primary record IDs and mutable `updatedAt` timestamps.
+* **Map Picker (Online-Only Helper):** **Leaflet** (`leaflet`) using OpenStreetMap raster tiles and Nominatim `fetch` search—strictly gated behind online connectivity detection.
+  * **Vite Asset Rule:** Always use a custom CSS `L.divIcon` marker pin rather than Leaflet's default PNG marker icons so Vite production builds never suffer from broken marker image paths.
 * **Internationalization (i18n):** Lightweight custom Vue 3 `useI18n` composable backed by plain JS dictionary modules (`src/i18n/en.js` and `src/i18n/tet.js`), supporting **English (`en`, default)** and **Tetun Dili (`tet`)**.
   * **STRICT PROHIBITION:** Do **not** install heavy external i18n frameworks unless explicitly requested.
 
@@ -65,7 +68,7 @@ Stored via a lightweight `src/services/settingsStorage.js` helper (never mixed i
 * `phones` (`PhoneEntry[]`, optional): Each entry stores `{ id, label, countryCode, number }`.
 * `emails` (`EmailEntry[]`, optional): Each entry stores `{ id, label, address }`.
 * `address` (`string`, optional, multi-line)
-* `gpsCoordinates` (`string`, optional, e.g., `"-8.556856, 125.560314"`)
+* `gpsCoordinates` (`string`, optional, e.g., `"-8.556856, 125.560314"` — populated either manually or via the online Leaflet map picker; no extra map metadata fields are stored).
 * `medicalNotes` (`string`, optional, multi-line)
 * `additionalNotes` (`string`, optional, multi-line)
 * `tags` (`string[]`, optional): Array of normalized tag keys matching entries in the `tags` collection.
@@ -84,7 +87,7 @@ Stored via a lightweight `src/services/settingsStorage.js` helper (never mixed i
 * **5 Fixed Bottom Tabs (Left to Right):**
   1. **Home:** Universal search input + Tag filter dropdown (`AND` logic combining search query + selected tag) + responsive contact grid (**1 column** on mobile, **2 columns** on desktop).
   2. **Tags:** Create new normalized tags, view member counts per tag (plus untagged count), tap a tag to jump to Home pre-filtered to that tag, rename a tag across all contacts, merge two tags, or remove a tag from all contacts (never deleting contacts).
-  3. **Add Contact:** Form for creating/editing contacts (only `displayName` required; country code prefix dropdown on phone fields; tag dropdown from official `tags`; `sessionStorage` draft persistence).
+  3. **Add Contact:** Form for creating/editing contacts (only `displayName` required; country code prefix dropdown on phone fields; manual GPS coordinate inputs + online-only **"Pick on Map"** Leaflet modal; tag dropdown from official `tags`; `sessionStorage` draft persistence).
   4. **Import / Export:** Multi-scope `.json` export (all contacts, single/multiple tags, single/multiple contacts) + `.json` import with side-by-side diff review for changed matching IDs and final pre-import summary confirmation.
   5. **Settings:** Language switcher (`en` / `tet`), Default Group selector, Default Country Code selector, single `<input type="color">` theme picker, **Reset App Settings** (`localStorage` only), and **Delete All Local Data** (wipes IndexedDB `contacts` + `tags` and `sessionStorage` after strong confirmation).
 
@@ -102,12 +105,12 @@ Stored via a lightweight `src/services/settingsStorage.js` helper (never mixed i
 ## 6. Code Quality & Folder Structure
 Organize source code cleanly under `src/`:
 * `src/assets/` — Base styles and CSS variable definitions.
-* `src/composables/` — `useI18n.js`, `useTheme.js`, `useDraftContact.js`.
+* `src/composables/` — `useI18n.js`, `useTheme.js`, `useDraftContact.js`, `useOnlineStatus.js`.
 * `src/i18n/` — `en.js`, `tet.js`.
 * `src/services/` — `contactStorage.js`, `tagStorage.js`, `settingsStorage.js`, `jsonTransferService.js`.
 * `src/stores/` — `useContactsStore.js`, `useTagsStore.js`, `useUiStore.js` (Pinia Setup Stores, no persistence plugins).
 * `src/utils/` — `uuid.js`, `phoneFormat.js`, `colorEngine.js`, `gpsLink.js`, `contactSearch.js`.
-* `src/components/` — Reusable UI components (`BottomNav.vue`, `ContactQuickCard.vue`, `ContactDetailModal.vue`, `ImportDiffReview.vue`, `ErrorBanner.vue`, etc.).
+* `src/components/` — Reusable UI components (`BottomNav.vue`, `ContactQuickCard.vue`, `ContactDetailModal.vue`, `MapPickerModal.vue`, `ImportDiffReview.vue`, `ErrorBanner.vue`, etc.).
 * `src/views/` — `HomeView.vue`, `TagsView.vue`, `ContactFormView.vue`, `ImportExportView.vue`, `SettingsView.vue`.
 
 ### Mandatory Coding Standards

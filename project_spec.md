@@ -1,7 +1,7 @@
 # PROJECT_SPEC.md — Overseer Contact Manager
 
 ## 1. Executive Summary
-**Overseer Contact Manager** is an offline-first, mobile-responsive Progressive Web Application (PWA) built with **Vue 3**, **Vite**, **Pinia**, **Localbase** (IndexedDB), and **Plain JavaScript + JSDoc**. Designed specifically for field overseers managing ~80–150 contacts in environments with intermittent or zero connectivity, it provides fast universal search, strict tag-based grouping (e.g., `"bidau"`), immediate medical and emergency contact access, one-tap communication actions (Call, SMS, WhatsApp, Email, GPS Map), bilingual UI support (**English** and **Tetun Dili**), a single-color dynamic theme generator, and interactive `.json` import/export with field-level conflict resolution.
+**Overseer Contact Manager** is an offline-first, mobile-responsive Progressive Web Application (PWA) built with **Vue 3**, **Vite**, **Pinia**, **Localbase** (IndexedDB), **Leaflet**, and **Plain JavaScript + JSDoc**. Designed specifically for field overseers managing ~80–150 contacts in environments with intermittent or zero connectivity, it provides fast universal search, strict tag-based grouping (e.g., `"bidau"`), immediate medical and emergency contact access, one-tap communication actions (Call, SMS, WhatsApp, Email, GPS Map), an online map picker with offline coordinate entry fallback, bilingual UI support (**English** and **Tetun Dili**), a single-color dynamic theme generator, and interactive `.json` import/export with field-level conflict resolution.
 
 ---
 
@@ -12,9 +12,10 @@
 2. **Universal Search + Tag Filtering (`AND` Logic):** Real-time filtering across display names, legal names, phone numbers, emails, notes, emergency contacts, and tags, combined via `AND` logic with an active tag dropdown filter.
 3. **Structured Tag Management:** Dedicated `tags` collection storing normalized tag keys (trimmed, case-normalized). New tags are created exclusively in the **Tags** tab (or synced on `.json` import), while Add/Edit forms pick tags from an official dropdown.
 4. **Session Draft Preservation:** In-progress Add/Edit contact forms are saved in `sessionStorage` across tab switches so users can jump to **Tags** to create a tag without losing form progress.
-5. **Interactive `.json` Export & Import Merge:** Multi-scope export (all, selected tags, or selected contacts) and multi-step import featuring side-by-side field diff review for modified records (using `updatedAt` UUIDv7 timestamps) followed by a final summary confirmation screen.
-6. **Bilingual UI (`useI18n`):** Custom lightweight Vue 3 composable supporting **English (`en`, default)** and **Tetun Dili (`tet`)**.
-7. **Single-Color Dynamic Theme Engine:** Derives the entire UI color palette (background, high-contrast text, muted text, card surfaces, borders, and 180° opposite-hue accent color with clamped saturation/lightness) from a single `<input type="color">` value.
+5. **Hybrid GPS Input (Online Map Picker + Offline Coordinate Entry):** Latitude and longitude can always be entered or pasted manually offline; when online (`navigator.onLine`), an optional **Pick on Map** modal opens an interactive **Leaflet + OpenStreetMap** map with Nominatim place search to drop/drag a pin and output standard `gpsCoordinates`.
+6. **Interactive `.json` Export & Import Merge:** Multi-scope export (all, selected tags, or selected contacts) and multi-step import featuring side-by-side field diff review for modified records (using `updatedAt` UUIDv7 timestamps) followed by a final summary confirmation screen.
+7. **Bilingual UI (`useI18n`):** Custom lightweight Vue 3 composable supporting **English (`en`, default)** and **Tetun Dili (`tet`)**.
+8. **Single-Color Dynamic Theme Engine:** Derives the entire UI color palette (background, high-contrast text, muted text, card surfaces, borders, and 180° opposite-hue accent color with clamped saturation/lightness) from a single `<input type="color">` value.
 
 ### 2.2 Non-Functional Requirements
 * **Performance:** Instantaneous client-side search and rendering for 150+ contacts (< 16ms filter response).
@@ -124,7 +125,7 @@ All entities are defined in plain JavaScript using JSDoc `@typedef` blocks:
 ## 5. Detailed View & Feature Specifications
 
 ### 5.1 Navigation Shell & Responsive Grid
-* **Centered Max-Width Container:** Both `<main>` and `<BottomNav>` are wrapped in `.app-container { max-width: 960px; margin: 0 auto; }`.
+* **Constrained Responsive Container:** Both `<main>` and `<BottomNav>` are wrapped in `.app-container { max-width: 960px; margin: 0 auto; }`.
 * **5-Tab Bottom Navigation Bar:**
   1. **Home** (`home`)
   2. **Tags** (`tags`)
@@ -165,9 +166,16 @@ All entities are defined in plain JavaScript using JSDoc `@typedef` blocks:
   * **Merge Action:** Allows selecting a target existing tag to merge into; deduplicates `tags` on affected contacts, removes source tag, and refreshes `updatedAt` UUIDv7 on modified contacts.
   * **Delete Tag Action:** Prompts confirmation showing how many contacts will have the tag removed; strips tag from contacts (updating their `updatedAt` UUIDv7) and removes tag from `tags` store without deleting any contacts.
 
-### 5.4 Tab 3: Add / Edit Contact View (`ContactFormView.vue`)
+### 5.4 Tab 3: Add / Edit Contact View (`ContactFormView.vue`) & Map Picker (`MapPickerModal.vue`)
 * **Validation:** `displayName` is the sole required field. Inline validation prevents saving an empty `displayName`.
 * **Phone Number Controls:** Repeatable list where each entry has a **Country Code Dropdown** (defaulting to `ocm_default_country_code`, e.g., `+670`), phone number input, and optional label.
+* **GPS Coordinates & Online Map Picker (`MapPickerModal.vue`):**
+  * Always provides direct Latitude/Longitude input (or pasteable `"lat, lng"` string) so offline entry works 100% of the time without network requests.
+  * Uses `useOnlineStatus.js` (`navigator.onLine` + `online`/`offline` listeners): when online, displays a **"Pick on Map"** button beside the GPS field (when offline, shows a subtle offline indicator instead).
+  * **Map Picker Implementation (`leaflet`):**
+    * Loads OpenStreetMap tiles (`https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png`), centering on the contact's existing coordinates if valid or defaulting to Dili (`-8.556856, 125.560314`).
+    * Includes an online place/street search bar powered by debounced `fetch` requests to `https://nominatim.openstreetmap.org/search?format=json&q=...`.
+    * Uses a draggable custom CSS `L.divIcon` pin (avoiding Vite default PNG icon bundling issues) that updates coordinates on map click or pin drag and writes formatted `"-8.556856, 125.560314"` back to `gpsCoordinates`.
 * **Tag Assignment:** Multi-select dropdown/checklist populated strictly from `useTagsStore.tags` (no free-text tag creation on this form).
 * **Emergency Contacts Repeater:** Add/remove multiple `EmergencyContact` blocks, each generating a permanent `UUIDv7` `id` and supporting multiple `PhoneEntry` rows.
 * **Draft Lifecycle:** Every change updates `ocm_contact_draft` in `sessionStorage`. **Save** writes to Localbase (setting `id` if new and a fresh `updatedAt` UUIDv7) and clears `sessionStorage`. **Clear / Cancel** resets the form and clears `sessionStorage`.
@@ -203,7 +211,7 @@ All entities are defined in plain JavaScript using JSDoc `@typedef` blocks:
    * `<input type="color">` bound to `ocm_base_color` + light/dark fallback mode toggle (`ocm_color_mode`) when no custom color is active, plus a live mini preview card showing derived background, text, muted text, and 180° opposite accent button.
 5. **Data & Reset Controls (Strictly Separated):**
    * **Reset App Settings:** Clears `ocm_*` keys from `localStorage` and resets UI theme, language, default group, and default country code to defaults. Does **not** touch IndexedDB contacts or tags.
-   * **Delete All Local Data (Privacy Wipe):** High-contrast danger button requiring explicit two-step confirmation; wipes all `contacts` and `tags` from Localbase/IndexedDB and clears `sessionStorage` drafts.
+   * **Delete All Local Data (Privacy Wipe):** High-contrast danger button requiring explicit two-step confirmation; wipes all `contacts` and `tags` from Localbase/IndexedDB as well as `sessionStorage` drafts.
 
 ---
 
@@ -222,10 +230,10 @@ Given a base hex color `baseHex` (or fallback `#162b4c` in dark mode / `#e6eef8`
 ## 7. Phased Implementation Plan
 
 ### Phase 1: Foundation, Utilities & Storage Layer
-1. Scaffold Vite + Vue 3 (plain JS) project and install `pinia`, `localbase`, and `uuidv7`.
+1. Scaffold Vite + Vue 3 (plain JS) project and install dependencies: `npm install pinia localbase uuid leaflet`.
 2. Implement `src/types/models.js`, `src/utils/uuid.js`, `src/utils/phoneFormat.js`, `src/utils/gpsLink.js`, `src/utils/colorEngine.js`, and `src/utils/contactSearch.js`.
 3. Build `src/services/settingsStorage.js`, `src/services/contactStorage.js`, and `src/services/tagStorage.js`.
-4. Implement `src/i18n/en.js`, `src/i18n/tet.js`, and `src/composables/useI18n.js` + `src/composables/useTheme.js`.
+4. Implement `src/i18n/en.js`, `src/i18n/tet.js`, and `src/composables/useI18n.js`, `src/composables/useTheme.js`, and `src/composables/useOnlineStatus.js`.
 
 ### Phase 2: Pinia Stores & Core Navigation Shell
 1. Implement `useContactsStore.js`, `useTagsStore.js`, and `useUiStore.js` with full rollback and error-banner handling.
@@ -234,7 +242,7 @@ Given a base hex color `baseHex` (or fallback `#162b4c` in dark mode / `#e6eef8`
 ### Phase 3: Home, Detail View, Tags & Contact Form
 1. Build `HomeView.vue`, `ContactQuickCard.vue`, and `ContactDetailModal.vue` (1-col mobile / 2-col desktop grid, search + tag `AND` filter, Call/SMS/WhatsApp/GPS links).
 2. Build `TagsView.vue` (create, counts, jump-to-Home, rename, merge, delete with UUIDv7 `updatedAt` updates).
-3. Build `ContactFormView.vue` with `useDraftContact.js` (`sessionStorage`), country prefix dropdowns, official tag dropdown, and repeatable emergency contacts.
+3. Build `ContactFormView.vue` and `MapPickerModal.vue` with `useDraftContact.js` (`sessionStorage`), country prefix dropdowns, online Leaflet + Nominatim map picker (using CSS `L.divIcon`), official tag dropdown, and repeatable emergency contacts.
 
 ### Phase 4: Import/Export Diff Pipeline & Settings
 1. Build `src/services/jsonTransferService.js`, `ImportExportView.vue`, and `ImportDiffReview.vue` (multi-scope export, side-by-side changed-column diff review, and final summary confirmation).

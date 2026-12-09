@@ -13,21 +13,8 @@ import {
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { useTagsStore } from '../stores/useTagsStore.js'
 import { useUiStore } from '../stores/useUiStore.js'
-
-const DRAFT_STORAGE_KEY = 'ocm_contact_draft'
-
-const COUNTRY_CODE_OPTIONS = [
-  { code: '670', label: 'Timor-Leste (+670)' },
-  { code: '62', label: 'Indonesia (+62)' },
-  { code: '61', label: 'Australia (+61)' },
-  { code: '64', label: 'New Zealand (+64)' },
-  { code: '65', label: 'Singapore (+65)' },
-  { code: '63', label: 'Philippines (+63)' },
-  { code: '60', label: 'Malaysia (+60)' },
-  { code: '351', label: 'Portugal (+351)' },
-  { code: '44', label: 'United Kingdom (+44)' },
-  { code: '1', label: 'United States / Canada (+1)' },
-]
+import { COUNTRY_CODE_OPTIONS } from '../utils/phoneFormat.js'
+import { clearContactDraft } from '../composables/useDraftContact.js'
 
 const { locale, setLocale, resetLocale, t } = useI18n()
 const { baseColor, colorMode, palette, setBaseColor, setColorMode, resetTheme } = useTheme()
@@ -127,12 +114,7 @@ async function confirmPrivacyWipe() {
   try {
     await contactsStore.wipeAllContacts()
     await tagsStore.wipeAllTags()
-
-    try {
-      window.sessionStorage.removeItem(DRAFT_STORAGE_KEY)
-    } catch {
-      // Ignore sessionStorage unavailability
-    }
+    clearContactDraft()
 
     uiStore.closeContactDetail()
     uiStore.startEditContact(null)

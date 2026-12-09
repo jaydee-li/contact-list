@@ -1,0 +1,504 @@
+/**
+ * @fileoverview Pure JSON export bundle generation, import validation, deep contact diffing,
+ * and UUIDv7 chronological comparison for Overseer Contact Manager.
+ */
+
+import { CONTACT_SCHEMA_VERSION } from '../types/models.js'
+import { normalizeContactRecord } from './contactStorage.js'
+import { normalizeTagsCollection } from './tagStorage.js'
+import { formatLegalName, formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
+import { formatPhoneDisplay } from '../utils/phoneFormat.js'
+import { compareUuidV7, extractUuidV7Timestamp, generateUuidV7 } from '../utils/uuid.js'
+
+/** @typedef {import('../types/models.js').Contact} Contact */
+/** @typedef {import('../types/models.js').JsonExportBundle} JsonExportBundle */
+/** @typedef {'all' | 'tags' | 'contacts'} ExportScope */
+
+/**
+ * @typedef {Object} ContactFieldDiff
+ * @property {'displayName' | 'firstName' | 'middleName' | 'lastName' | 'phones' | 'emails' | 'address' | 'gpsCoordinates' | 'medicalNotes' | 'additionalNotes' | 'tags' | 'emergencyContacts'} fieldKey
+ * @property {string} existingValue
+ * @property {string} incomingValue
+ */
+
+/**
+ * @typedef {Object} ModifiedContactReviewItem
+ * @property {string} id
+ * @property {Contact} existing
+ * @property {Contact} incoming
+ * @property {ContactFieldDiff[]} diffs
+ * @property {'incoming-newer' | 'existing-newer' | 'same-or-unknown'} newerSide
+ * @property {number | null} existingTimestamp
+ * @property {number | null} incomingTimestamp
+ */
+
+/**
+ * @typedef {Object} ImportAnalysisResult
+ * @property {Contact[]} newContacts
+ * @property {Contact[]} unchangedContacts
+ * @property {ModifiedContactReviewItem[]} modifiedContacts
+ * @property {string[]} bundleTags
+ */
+
+/**
+ * Formats a local YYYY-MM-DD date string for export filenames.
+ * @param {Date} [date=new Date()]
+ * @returns {string}
+ */
+export function formatExportFilename(date = new Date()) {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `overseer-contacts-${year}-${month}-${day}.json`
+}
+
+/**
+ * Builds a `JsonExportBundle` filtered by `'all'`, `'tags'`, or `'contacts'`.
+ * @param {Object} params
+ * @param {ExportScope} params.scope
+ * @param {Contact[]} params.allContacts
+ * @param {string[]} params.allTags
+ * @param {string[]} [params.selectedTags=[]]
+ * @param {string[]} [params.selectedContactIds=[]]
+ * @returns {JsonExportBundle}
+ */
+export function buildExportBundle({
+  scope,
+  allContacts,
+  allTags,
+  selectedTags = [],
+  selectedContactIds = [],
+}) {
+  const normalizedContacts = Array.isArray(allContacts)
+    ? allContacts.map(normalizeContactRecord)
+    : []
+
+  /** @type {Contact[]} */
+  let exportedContacts
+  /** @type {string[]} */
+  let exportedTags
+
+  if (scope === 'tags') {
+    const targetSet = new Set(selectedTags.map(normalizeTagKey).filter(Boolean))
+    exportedContacts = normalizedContacts.filter((contact) =>
+      contact.tags.some((tag) => targetSet.has(normalizeTagKey(tag))),
+    )
+    const contactTags = exportedContacts.flatMap((contact) => contact.tags)
+    exportedTags = normalizeTagsCollection([...targetSet, ...contactTags])
+  } else if (scope === 'contacts') {
+    const idSet = new Set(selectedContactIds.filter(Boolean))
+    exportedContacts = normalizedContacts.filter((contact) => idSet.has(contact.id))
+    exportedTags = normalizeTagsCollection(exportedContacts.flatMap((contact) => contact.tags))
+  } else {
+    exportedContacts = normalizedContacts
+    exportedTags = normalizeTagsCollection([
+      ...(Array.isArray(allTags) ? allTags : []),
+      ...exportedContacts.flatMap((contact) => contact.tags),
+    ])
+  }
+
+  return {
+    schemaVersion: CONTACT_SCHEMA_VERSION,
+    exportedAt: generateUuidV7(),
+    tags: exportedTags,
+    contacts: exportedContacts,
+  }
+}
+
+/**
+ * Triggers a browser file download for a `JsonExportBundle`.
+ * @param {JsonExportBundle} bundle
+ * @param {string} [filename=formatExportFilename()]
+ */
+export function downloadJsonBundle(bundle, filename = formatExportFilename()) {
+  const json = JSON.stringify(bundle, null, 2)
+  const blob = new Blob([json], { type: 'application/json;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.style.display = 'none'
+  document.body.appendChild(anchor)
+  anchor.click()
+  document.body.removeChild(anchor)
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url)
+  }, 1000)
+}
+
+/**
+ * Parses and validates an imported `.json` text payload into a normalized `JsonExportBundle`.
+ * Throws descriptive errors when JSON syntax or required contact fields are invalid.
+ * @param {string} rawText
+ * @returns {JsonExportBundle}
+ */
+export function parseAndValidateImportJson(rawText) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    throw new Error('The selected file is empty.')
+  }
+
+  let parsed
+  try {
+    parsed = JSON.parse(rawText)
+  } catch {
+    throw new Error('Invalid JSON file. Could not parse file contents.')
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Invalid backup format. Expected a JSON object.')
+  }
+
+  if (
+    parsed.schemaVersion !== undefined &&
+    (typeof parsed.schemaVersion !== 'number' ||
+      !Number.isInteger(parsed.schemaVersion) ||
+      parsed.schemaVersion < 1)
+  ) {
+    throw new Error('Unsupported backup schemaVersion.')
+  }
+
+  if (!Array.isArray(parsed.contacts)) {
+    throw new Error('Invalid backup format. Missing "contacts" array.')
+  }
+
+  /** @type {Contact[]} */
+  const validatedContacts = []
+  const seenIds = new Set()
+
+  for (let i = 0; i < parsed.contacts.length; i += 1) {
+    const rawContact = parsed.contacts[i]
+    if (!rawContact || typeof rawContact !== 'object') {
+      throw new Error(`Invalid contact entry at index ${i}.`)
+    }
+
+    const id = typeof rawContact.id === 'string' ? rawContact.id.trim() : ''
+    const displayName =
+      typeof rawContact.displayName === 'string' ? rawContact.displayName.trim() : ''
+
+    if (!id) {
+      throw new Error(`Contact at index ${i} is missing a valid "id".`)
+    }
+    if (!displayName) {
+      throw new Error(`Contact "${id}" is missing a required "displayName".`)
+    }
+    if (seenIds.has(id)) {
+      throw new Error(`Duplicate contact id "${id}" found in import file.`)
+    }
+    seenIds.add(id)
+
+    const normalized = normalizeContactRecord({
+      ...rawContact,
+      id,
+      displayName,
+    })
+    validatedContacts.push(normalized)
+  }
+
+  const rawTags = Array.isArray(parsed.tags) ? parsed.tags : []
+  const bundleTags = normalizeTagsCollection([
+    ...rawTags,
+    ...validatedContacts.flatMap((c) => c.tags),
+  ])
+
+  return {
+    schemaVersion: parsed.schemaVersion ?? CONTACT_SCHEMA_VERSION,
+    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
+    tags: bundleTags,
+    contacts: validatedContacts,
+  }
+}
+
+/**
+ * Normalizes a Contact into a canonical comparable structure ignoring `updatedAt` and sub-item IDs
+ * so purely technical metadata differences do not trigger false conflict diffs.
+ * @param {Contact} contact
+ */
+function canonicalizeForDiff(contact) {
+  const cleanPhones = (phones) =>
+    (Array.isArray(phones) ? phones : []).map((p) => ({
+      label: String(p?.label ?? '').trim(),
+      countryCode: String(p?.countryCode ?? '').trim(),
+      number: String(p?.number ?? '').trim(),
+    }))
+
+  const cleanEmails = (emails) =>
+    (Array.isArray(emails) ? emails : []).map((e) => ({
+      label: String(e?.label ?? '').trim(),
+      address: String(e?.address ?? '').trim(),
+    }))
+
+  const cleanEmergency = (list) =>
+    (Array.isArray(list) ? list : []).map((ec) => ({
+      name: String(ec?.name ?? '').trim(),
+      relationship: String(ec?.relationship ?? '').trim(),
+      email: String(ec?.email ?? '').trim(),
+      phones: cleanPhones(ec?.phones),
+    }))
+
+  return {
+    displayName: String(contact.displayName ?? '').trim(),
+    firstName: String(contact.firstName ?? '').trim(),
+    middleName: String(contact.middleName ?? '').trim(),
+    lastName: String(contact.lastName ?? '').trim(),
+    phones: cleanPhones(contact.phones),
+    emails: cleanEmails(contact.emails),
+    address: String(contact.address ?? '').trim(),
+    gpsCoordinates: String(contact.gpsCoordinates ?? '').trim(),
+    medicalNotes: String(contact.medicalNotes ?? '').trim(),
+    additionalNotes: String(contact.additionalNotes ?? '').trim(),
+    tags: normalizeTagsCollection(contact.tags),
+    emergencyContacts: cleanEmergency(contact.emergencyContacts),
+  }
+}
+
+/**
+ * Formats an array of PhoneEntry objects into readable multi-line text for diff display.
+ * @param {Array<{ label: string, countryCode: string, number: string }>} phones
+ * @returns {string}
+ */
+function formatPhonesForDiff(phones) {
+  if (!phones.length) return ''
+  return phones
+    .map((p) => {
+      const formatted = formatPhoneDisplay(p) || p.number
+      return p.label ? `${p.label}: ${formatted}` : formatted
+    })
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * Formats an array of EmailEntry objects into readable multi-line text for diff display.
+ * @param {Array<{ label: string, address: string }>} emails
+ * @returns {string}
+ */
+function formatEmailsForDiff(emails) {
+  if (!emails.length) return ''
+  return emails
+    .map((e) => (e.label ? `${e.label}: ${e.address}` : e.address))
+    .filter(Boolean)
+    .join('\n')
+}
+
+/**
+ * Formats an array of EmergencyContact objects into readable multi-line text for diff display.
+ * @param {Array<{ name: string, relationship: string, email: string, phones: Array<{ label: string, countryCode: string, number: string }> }>} list
+ * @returns {string}
+ */
+function formatEmergencyForDiff(list) {
+  if (!list.length) return ''
+  return list
+    .map((ec) => {
+      const header = ec.relationship ? `${ec.name || '—'} (${ec.relationship})` : ec.name || '—'
+      const phoneList = ec.phones
+        .map((p) => formatPhoneDisplay(p) || p.number)
+        .filter(Boolean)
+        .join(', ')
+      return [header, ec.email, phoneList].filter(Boolean).join(' • ')
+    })
+    .join('\n')
+}
+
+/**
+ * Computes field-level diffs between an existing local Contact and an incoming Contact,
+ * returning only fields whose values differ.
+ * @param {Contact} existing
+ * @param {Contact} incoming
+ * @returns {ContactFieldDiff[]}
+ */
+export function computeContactDiffs(existing, incoming) {
+  const left = canonicalizeForDiff(existing)
+  const right = canonicalizeForDiff(incoming)
+
+  /** @type {ContactFieldDiff[]} */
+  const diffs = []
+
+  const scalarKeys = /** @type {const} */ ([
+    'displayName',
+    'firstName',
+    'middleName',
+    'lastName',
+    'address',
+    'gpsCoordinates',
+    'medicalNotes',
+    'additionalNotes',
+  ])
+
+  for (const key of scalarKeys) {
+    if (left[key] !== right[key]) {
+      diffs.push({
+        fieldKey: key,
+        existingValue: left[key],
+        incomingValue: right[key],
+      })
+    }
+  }
+
+  if (JSON.stringify(left.phones) !== JSON.stringify(right.phones)) {
+    diffs.push({
+      fieldKey: 'phones',
+      existingValue: formatPhonesForDiff(left.phones),
+      incomingValue: formatPhonesForDiff(right.phones),
+    })
+  }
+
+  if (JSON.stringify(left.emails) !== JSON.stringify(right.emails)) {
+    diffs.push({
+      fieldKey: 'emails',
+      existingValue: formatEmailsForDiff(left.emails),
+      incomingValue: formatEmailsForDiff(right.emails),
+    })
+  }
+
+  if (JSON.stringify(left.tags) !== JSON.stringify(right.tags)) {
+    diffs.push({
+      fieldKey: 'tags',
+      existingValue: left.tags.map(formatTagLabel).join(', '),
+      incomingValue: right.tags.map(formatTagLabel).join(', '),
+    })
+  }
+
+  if (JSON.stringify(left.emergencyContacts) !== JSON.stringify(right.emergencyContacts)) {
+    diffs.push({
+      fieldKey: 'emergencyContacts',
+      existingValue: formatEmergencyForDiff(left.emergencyContacts),
+      incomingValue: formatEmergencyForDiff(right.emergencyContacts),
+    })
+  }
+
+  return diffs
+}
+
+/**
+ * Compares local vs incoming `updatedAt` UUIDv7 timestamps chronologically.
+ * @param {string} existingUpdatedAt
+ * @param {string} incomingUpdatedAt
+ * @returns {{
+ *   newerSide: 'incoming-newer' | 'existing-newer' | 'same-or-unknown',
+ *   existingTimestamp: number | null,
+ *   incomingTimestamp: number | null
+ * }}
+ */
+export function compareUpdatedAtVersions(existingUpdatedAt, incomingUpdatedAt) {
+  const existingTimestamp = extractUuidV7Timestamp(existingUpdatedAt)
+  const incomingTimestamp = extractUuidV7Timestamp(incomingUpdatedAt)
+
+  if (existingTimestamp !== null && incomingTimestamp !== null) {
+    if (incomingTimestamp > existingTimestamp) {
+      return { newerSide: 'incoming-newer', existingTimestamp, incomingTimestamp }
+    }
+    if (existingTimestamp > incomingTimestamp) {
+      return { newerSide: 'existing-newer', existingTimestamp, incomingTimestamp }
+    }
+    return { newerSide: 'same-or-unknown', existingTimestamp, incomingTimestamp }
+  }
+
+  const cmp = compareUuidV7(existingUpdatedAt, incomingUpdatedAt)
+  if (cmp === -1 && incomingUpdatedAt) {
+    return { newerSide: 'incoming-newer', existingTimestamp, incomingTimestamp }
+  }
+  if (cmp === 1 && existingUpdatedAt) {
+    return { newerSide: 'existing-newer', existingTimestamp, incomingTimestamp }
+  }
+  return { newerSide: 'same-or-unknown', existingTimestamp, incomingTimestamp }
+}
+
+/**
+ * Categorizes incoming contacts against existing local contacts into New, Unchanged, and Modified.
+ * @param {JsonExportBundle} incomingBundle
+ * @param {Contact[]} existingContacts
+ * @returns {ImportAnalysisResult}
+ */
+export function analyzeImportBundle(incomingBundle, existingContacts) {
+  const existingById = new Map(
+    (Array.isArray(existingContacts) ? existingContacts : []).map((c) => [
+      c.id,
+      normalizeContactRecord(c),
+    ]),
+  )
+
+  /** @type {Contact[]} */
+  const newContacts = []
+  /** @type {Contact[]} */
+  const unchangedContacts = []
+  /** @type {ModifiedContactReviewItem[]} */
+  const modifiedContacts = []
+
+  for (const rawIncoming of incomingBundle.contacts) {
+    const incoming = normalizeContactRecord(rawIncoming)
+    const existing = existingById.get(incoming.id)
+
+    if (!existing) {
+      newContacts.push(
+        normalizeContactRecord({
+          ...incoming,
+          updatedAt: incoming.updatedAt || generateUuidV7(),
+        }),
+      )
+      continue
+    }
+
+    const diffs = computeContactDiffs(existing, incoming)
+    if (diffs.length === 0) {
+      unchangedContacts.push(incoming)
+      continue
+    }
+
+    const versionInfo = compareUpdatedAtVersions(existing.updatedAt, incoming.updatedAt)
+    modifiedContacts.push({
+      id: incoming.id,
+      existing,
+      incoming: normalizeContactRecord({
+        ...incoming,
+        updatedAt: incoming.updatedAt || generateUuidV7(),
+      }),
+      diffs,
+      ...versionInfo,
+    })
+  }
+
+  return {
+    newContacts,
+    unchangedContacts,
+    modifiedContacts,
+    bundleTags: normalizeTagsCollection(incomingBundle.tags),
+  }
+}
+
+/**
+ * Computes which new normalized tags need to be added to `existingTags` for an import commit.
+ * Includes tags from accepted contacts (and standalone bundle tags not solely introduced by skipped records).
+ * @param {Object} params
+ * @param {Contact[]} params.newContacts
+ * @param {Contact[]} params.acceptedUpdates
+ * @param {Contact[]} params.skippedUpdates
+ * @param {string[]} params.bundleTags
+ * @param {string[]} params.existingTags
+ * @returns {string[]}
+ */
+export function computeNewTagsToSync({
+  newContacts,
+  acceptedUpdates,
+  skippedUpdates = [],
+  bundleTags = [],
+  existingTags = [],
+}) {
+  const existingSet = new Set(normalizeTagsCollection(existingTags))
+  const acceptedContacts = [...newContacts, ...acceptedUpdates]
+  const acceptedTagSet = new Set(acceptedContacts.flatMap((c) => normalizeTagsCollection(c.tags)))
+  const skippedOnlyTagSet = new Set(skippedUpdates.flatMap((c) => normalizeTagsCollection(c.tags)))
+
+  const candidateTags = normalizeTagsCollection([
+    ...acceptedTagSet,
+    ...bundleTags.filter((tag) => acceptedTagSet.has(tag) || !skippedOnlyTagSet.has(tag)),
+  ])
+
+  return candidateTags.filter((tag) => !existingSet.has(tag))
+}
+
+/**
+ * Helper re-exported for consistent legal name display in diff headers.
+ */
+export { formatLegalName }

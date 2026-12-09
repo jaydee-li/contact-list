@@ -19,6 +19,20 @@ export function normalizeTagKey(rawTag) {
 }
 
 /**
+ * Formats a contact's combined legal name (`firstName middleName lastName`),
+ * returning `''` when all three parts are empty.
+ * @param {Partial<Contact> | null | undefined} contact
+ * @returns {string}
+ */
+export function formatLegalName(contact) {
+  if (!contact || typeof contact !== 'object') return ''
+  return [contact.firstName, contact.middleName, contact.lastName]
+    .map((part) => String(part ?? '').trim())
+    .filter(Boolean)
+    .join(' ')
+}
+
+/**
  * Formats a normalized tag key for readable UI display (e.g., `"bidau"` -> `"Bidau"`).
  * @param {unknown} rawTag
  * @returns {string}
