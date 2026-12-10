@@ -4,7 +4,7 @@
 
 export default {
   app: {
-    title: 'Overseer Contact Manager',
+    title: 'Emergency Contact App',
   },
   common: {
     dismiss: 'Dismiss',
@@ -15,10 +15,10 @@ export default {
   },
   nav: {
     ariaLabel: 'Primary navigation',
-    home: 'Home',
+    home: 'Search',
     tags: 'Tags',
     add: 'Add Contact',
-    transfer: 'Import / Export',
+    transfer: 'Backups',
     settings: 'Settings',
   },
   views: {
@@ -36,8 +36,8 @@ export default {
       subtitle: 'Create or update a local contact record.',
     },
     transfer: {
-      title: 'Import / Export',
-      subtitle: 'Back up or merge contact bundles via .json files.',
+      title: 'Backups',
+      subtitle: 'Create backups and updates for contacts in .json .csv and .vcard formates',
     },
     settings: {
       title: 'Settings',
@@ -48,15 +48,15 @@ export default {
     preferencesTitle: 'App Preferences',
     languageLabel: 'Language',
     languageHint: 'Switch the interface between English and Tetun Dili.',
-    defaultGroupLabel: 'Default Startup Group',
-    defaultGroupHint: 'Pre-filter Home to this tag when the app starts.',
+    defaultGroupLabel: 'Default Startup Tag',
+    defaultGroupHint: 'Select which tag/group is selected by default when you first open the app to the "Search" tab.',
     allContactsOption: 'None / All Contacts',
     defaultCountryCodeLabel: 'Default Country Code',
     defaultCountryCodeHint: 'Pre-selected dialing prefix for new phone inputs and WhatsApp links.',
     themeTitle: 'Theme Color',
     baseColorLabel: 'Custom Base Color',
     baseColorHint:
-      'Pick one color to derive background, high-contrast text, surfaces, and 180° opposite accent.',
+      'Select one color that will be used as the theme color for the entire app.',
     colorModeLabel: 'Fallback Mode (when no custom color is active)',
     darkMode: 'Dark',
     lightMode: 'Light',
@@ -68,12 +68,12 @@ export default {
     previewAccentButton: 'Accent Action',
     resetSectionTitle: 'Reset App Settings',
     resetSectionDescription:
-      'Clears device preferences (language, theme color, default group, and country code) from localStorage. Your contacts and tags in IndexedDB will not be touched.',
+      'Clears device preferences (language, theme color, default group, and country code). Your contacts and tags will not be deleted.',
     resetButton: 'Reset App Settings',
     resetSuccess: 'App preferences have been reset to defaults.',
     dangerZoneTitle: 'Delete All Local Data (Privacy Wipe)',
     dangerZoneDescription:
-      'Permanently deletes all contacts and tags from this device (IndexedDB) and clears any unsaved contact form draft.',
+      'Permanently deletes all contacts and tags from this device.',
     wipeStepOneButton: 'Delete All Local Data',
     wipeConfirmTitle: 'Confirm Permanent Data Wipe',
     wipeConfirmPrompt:
@@ -85,7 +85,7 @@ export default {
   },
   tags: {
     createLabel: 'New Tag Name',
-    createPlaceholder: 'e.g., bidau, medical, elderly',
+    createPlaceholder: 'e.g., Bidau, medical, elderly',
     createButton: 'Add Tag',
     emptyError: 'Please enter a tag name.',
     duplicateError: 'That tag already exists.',
@@ -152,7 +152,7 @@ export default {
     medicalNotesLabel: 'Medical Notes',
     medicalNotesPlaceholder: 'Allergies, blood type, medications, urgent medical alerts...',
     additionalNotesLabel: 'Additional Notes',
-    additionalNotesPlaceholder: 'General overseer or pastoral notes...',
+    additionalNotesPlaceholder: 'General notes...',
     emergencyTitle: 'Emergency Contacts',
     addEmergencyButton: 'Add Emergency Contact',
     noEmergencyHint: 'No emergency contacts added yet.',
@@ -196,7 +196,7 @@ export default {
     clearFilters: 'Clear filters',
     loading: 'Loading contacts...',
     emptyDirectoryTitle: 'No contacts yet',
-    emptyDirectoryDescription: 'Add your first contact or import a .json backup to get started.',
+    emptyDirectoryDescription: 'Add your first contact or import from a backup file.',
     addFirstContact: 'Add Contact',
     emptyFilteredTitle: 'No matching contacts',
     emptyFilteredDescription: 'Try adjusting your search text or selected tag filter.',
@@ -235,13 +235,13 @@ export default {
     selectAllVisible: 'Select All',
     clearSelection: 'Clear',
     exportSummary: '{contacts} contact(s) and {tags} tag(s) ready to export.',
-    exportButton: 'Download .json Backup',
+    exportButton: 'Download Backup File (.json)',
     exportEmptyError: 'Select at least one contact to export.',
     exportSuccess: 'Downloaded {filename} ({count} contact(s)).',
     importTitle: 'Import & Merge (.json)',
     importHint:
-      'Upload a .json contact bundle. Changed contacts are reviewed side-by-side before saving.',
-    dropzoneTitle: 'Choose a .json backup file',
+      'Upload backup file (.json). Changed contacts are reviewed side-by-side before saving.',
+    dropzoneTitle: 'Choose a Backup File (.json)',
     dropzoneSubtitle: 'Tap to browse local files on this device',
     fileSelected: 'Loaded file: {name}',
     summaryTitle: 'Pre-Import Summary',

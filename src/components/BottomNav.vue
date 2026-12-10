@@ -11,7 +11,6 @@ const { t } = useI18n()
  * @property {'home' | 'tags' | 'add' | 'transfer' | 'settings'} id
  * @property {string} to
  * @property {string} labelKey
- * @property {boolean} [isPrimary]
  * @property {string[]} matchNames
  */
 
@@ -33,7 +32,6 @@ const tabs = [
     id: 'add',
     to: '/add',
     labelKey: 'nav.add',
-    isPrimary: true,
     matchNames: ['add', 'edit-contact'],
   },
   {
@@ -72,12 +70,11 @@ function isTabActive(tab) {
             class="bottom-nav__btn"
             :class="{
               'bottom-nav__btn--active': isTabActive(tab),
-              'bottom-nav__btn--primary': tab.isPrimary,
             }"
             :aria-current="isTabActive(tab) ? 'page' : undefined"
           >
             <span class="bottom-nav__icon" aria-hidden="true">
-              <!-- Home -->
+              <!-- Search (Home) -->
               <svg
                 v-if="tab.id === 'home'"
                 viewBox="0 0 24 24"
@@ -89,8 +86,8 @@ function isTabActive(tab) {
                 stroke-linecap="round"
                 stroke-linejoin="round"
               >
-                <path d="M3 10.5 12 3l9 7.5" />
-                <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
               </svg>
 
               <!-- Tags -->
@@ -111,7 +108,7 @@ function isTabActive(tab) {
                 <circle cx="7" cy="7" r="1.5" fill="currentColor" stroke="none" />
               </svg>
 
-              <!-- Add Contact (Center Primary Action) -->
+              <!-- Add Contact -->
               <svg
                 v-else-if="tab.id === 'add'"
                 viewBox="0 0 24 24"
@@ -119,12 +116,14 @@ function isTabActive(tab) {
                 height="20"
                 fill="none"
                 stroke="currentColor"
-                stroke-width="2.25"
+                stroke-width="2"
                 stroke-linecap="round"
                 stroke-linejoin="round"
               >
-                <path d="M12 5v14" />
-                <path d="M5 12h14" />
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M19 8v6" />
+                <path d="M16 11h6" />
               </svg>
 
               <!-- Import / Export -->
