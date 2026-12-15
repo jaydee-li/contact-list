@@ -14,6 +14,7 @@ import { useUiStore } from '../stores/useUiStore.js'
 import { formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
 import { parseGpsCoordinates } from '../utils/gpsLink.js'
 import { normalizeCountryCode } from '../utils/phoneFormat.js'
+import { generateUuidV7 } from '../utils/uuid.js'
 
 /** @typedef {import('../types/models.js').Contact} Contact */
 /** @typedef {import('../types/models.js').PhoneEntry} PhoneEntry */
@@ -216,50 +217,51 @@ function handleMapCoordinatesSelected(coords) {
  */
 function buildSavePayload(raw) {
   const cleanPhones = (phones) =>
-    phones
-      .filter((p) => String(p.number ?? '').trim() !== '')
+    (Array.isArray(phones) ? phones : [])
+      .filter((p) => String(p?.number ?? '').trim() !== '')
       .map((p) => ({
-        id: p.id,
-        label: String(p.label ?? '').trim(),
-        countryCode: normalizeCountryCode(p.countryCode, defaultCountryCode.value),
-        number: String(p.number ?? '').trim(),
+        id: typeof p?.id === 'string' && p.id ? p.id : generateUuidV7(),
+        label: String(p?.label ?? '').trim(),
+        countryCode: normalizeCountryCode(p?.countryCode, defaultCountryCode.value),
+        number: String(p?.number ?? '').trim(),
       }))
 
-  const cleanEmails = raw.emails
-    .filter((e) => String(e.address ?? '').trim() !== '')
+  const cleanEmails = (Array.isArray(raw.emails) ? raw.emails : [])
+    .filter((e) => String(e?.address ?? '').trim() !== '')
     .map((e) => ({
-      id: e.id,
-      label: String(e.label ?? '').trim(),
-      address: String(e.address ?? '').trim(),
+      id: typeof e?.id === 'string' && e.id ? e.id : generateUuidV7(),
+      label: String(e?.label ?? '').trim(),
+      address: String(e?.address ?? '').trim(),
     }))
 
-  const cleanEmergencyContacts = raw.emergencyContacts
+  const cleanEmergencyContacts = (Array.isArray(raw.emergencyContacts) ? raw.emergencyContacts : [])
     .map((ec) => ({
-      id: ec.id,
-      name: String(ec.name ?? '').trim(),
-      relationship: String(ec.relationship ?? '').trim(),
-      email: String(ec.email ?? '').trim(),
-      phones: cleanPhones(Array.isArray(ec.phones) ? ec.phones : []),
+      id: typeof ec?.id === 'string' && ec.id ? ec.id : generateUuidV7(),
+      name: String(ec?.name ?? '').trim(),
+      relationship: String(ec?.relationship ?? '').trim(),
+      email: String(ec?.email ?? '').trim(),
+      phones: cleanPhones(Array.isArray(ec?.phones) ? ec.phones : []),
     }))
     .filter((ec) => ec.name || ec.relationship || ec.email || ec.phones.length > 0)
 
   const officialTagSet = new Set(tagsStore.tags.map(normalizeTagKey))
-  const validTags = [...new Set(raw.tags.map(normalizeTagKey))].filter(
+  const rawTags = Array.isArray(raw.tags) ? raw.tags : []
+  const validTags = [...new Set(rawTags.map(normalizeTagKey))].filter(
     (tag) => tag && (officialTagSet.size === 0 || officialTagSet.has(tag)),
   )
 
   return normalizeContactRecord({
     ...toRaw(raw),
-    displayName: raw.displayName.trim(),
-    firstName: raw.firstName.trim(),
-    middleName: raw.middleName.trim(),
-    lastName: raw.lastName.trim(),
+    displayName: String(raw.displayName ?? '').trim(),
+    firstName: String(raw.firstName ?? '').trim(),
+    middleName: String(raw.middleName ?? '').trim(),
+    lastName: String(raw.lastName ?? '').trim(),
     phones: cleanPhones(raw.phones),
     emails: cleanEmails,
-    address: raw.address.trim(),
-    gpsCoordinates: raw.gpsCoordinates.trim(),
-    medicalNotes: raw.medicalNotes.trim(),
-    additionalNotes: raw.additionalNotes.trim(),
+    address: String(raw.address ?? '').trim(),
+    gpsCoordinates: String(raw.gpsCoordinates ?? '').trim(),
+    medicalNotes: String(raw.medicalNotes ?? '').trim(),
+    additionalNotes: String(raw.additionalNotes ?? '').trim(),
     tags: validTags,
     emergencyContacts: cleanEmergencyContacts,
   })
@@ -289,8 +291,14 @@ async function handleSubmit() {
     clearDraft()
     uiStore.startEditContact(null)
     await router.push({ name: 'home' })
-  } catch {
-    // Error banner and state rollback are handled by useContactsStore
+  } catch (err) {
+    // Store methods surface storage failures via the global error banner.
+    // Show a fallback here too so local validation/build errors are never silent.
+    if (!uiStore.errorBanner) {
+      const detail =
+        err instanceof Error && err.message ? err.message : t('common.errorGeneric')
+      uiStore.showError(detail)
+    }
   } finally {
     isSubmitting.value = false
   }

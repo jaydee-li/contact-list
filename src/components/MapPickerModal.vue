@@ -46,6 +46,9 @@ let debounceTimer = null
 let activeAbortController = null
 /** @type {ReturnType<typeof setTimeout> | null} */
 let invalidateTimer = null
+/** @type {number | null} */
+let invalidateFrameId = null
+let initToken = 0
 
 const formattedCoordinates = computed(
   () => `${selectedLat.value.toFixed(6)}, ${selectedLng.value.toFixed(6)}`,
@@ -84,12 +87,43 @@ function createCustomPinIcon() {
 }
 
 /**
+ * Invalidates Leaflet layout measurements so click/drag coordinates align with
+ * the visible map after modal layout settles.
+ */
+function invalidateMapSize() {
+  mapInstance?.invalidateSize()
+}
+
+function handleWindowResize() {
+  invalidateMapSize()
+}
+
+function addWindowListeners() {
+  if (typeof window === 'undefined') return
+  window.addEventListener('resize', handleWindowResize)
+  window.addEventListener('orientationchange', handleWindowResize)
+}
+
+function removeWindowListeners() {
+  if (typeof window === 'undefined') return
+  window.removeEventListener('resize', handleWindowResize)
+  window.removeEventListener('orientationchange', handleWindowResize)
+}
+
+/**
  * Tears down any active Leaflet map instance and pending timers/requests.
  */
 function destroyMap() {
+  initToken += 1
   if (invalidateTimer) {
     clearTimeout(invalidateTimer)
     invalidateTimer = null
+  }
+  if (invalidateFrameId !== null && typeof window !== 'undefined' && window.cancelAnimationFrame) {
+    window.cancelAnimationFrame(invalidateFrameId)
+    invalidateFrameId = null
+  } else {
+    invalidateFrameId = null
   }
   if (debounceTimer) {
     clearTimeout(debounceTimer)
@@ -110,10 +144,12 @@ function destroyMap() {
  * Initializes the Leaflet map centered on valid existing coordinates or Dili default.
  */
 async function initMap() {
+  const token = ++initToken
   await nextTick()
-  if (!props.open || !mapContainerRef.value) return
+  if (token !== initToken || !props.open || !mapContainerRef.value) return
 
   destroyMap()
+  const activeToken = initToken
 
   const parsed = parseGpsCoordinates(props.initialCoordinates)
   const startLat = parsed ? parsed.lat : DILI_DEFAULT.lat
@@ -148,9 +184,27 @@ async function initMap() {
     setSelectedPosition(pos.lat, pos.lng)
   })
 
+  // Leaflet modals can measure before final layout; invalidate defensively.
+  if (typeof mapInstance.whenReady === 'function') {
+    mapInstance.whenReady(() => {
+      if (activeToken !== initToken || !mapInstance) return
+      invalidateMapSize()
+    })
+  }
+
+  if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+    invalidateFrameId = window.requestAnimationFrame(() => {
+      invalidateFrameId = null
+      if (activeToken !== initToken || !mapInstance) return
+      invalidateMapSize()
+    })
+  }
+
   invalidateTimer = setTimeout(() => {
-    mapInstance?.invalidateSize()
-  }, 50)
+    invalidateTimer = null
+    if (activeToken !== initToken || !mapInstance) return
+    invalidateMapSize()
+  }, 150)
 }
 
 /**
@@ -272,8 +326,10 @@ watch(
   () => props.open,
   (isOpen) => {
     if (isOpen) {
+      addWindowListeners()
       initMap()
     } else {
+      removeWindowListeners()
       destroyMap()
     }
   },
@@ -284,6 +340,7 @@ onMounted(() => {
     window.addEventListener('keydown', handleKeydown)
   }
   if (props.open) {
+    addWindowListeners()
     initMap()
   }
 })
@@ -292,6 +349,7 @@ onBeforeUnmount(() => {
   if (typeof window !== 'undefined') {
     window.removeEventListener('keydown', handleKeydown)
   }
+  removeWindowListeners()
   destroyMap()
 })
 </script>
