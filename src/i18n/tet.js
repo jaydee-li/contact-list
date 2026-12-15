@@ -317,4 +317,31 @@ export default {
       emergencyContacts: 'Kontaktu Emerjénsia',
     },
   },
+  pwa: {
+    install: {
+      title: 'Instala Aplikasaun',
+      message: 'Instala Overseer Contact Manager atu hetan asesu lalais no uza offline.',
+      iosTitle: 'Aumenta ba Ekrã Prinsipál',
+      iosMessage: 'Instala aplikasaun ne’e iha ita-nia iPhone/iPad atu asesu lalais no uza offline.',
+      install: 'Instala',
+      howToInstall: 'Oinsá atu instala',
+      showSteps: 'Hatudu Pasu',
+    },
+    ios: {
+      title: 'Instala iha iPhone / iPad',
+      subtitle: 'Safari la hatudu prompt instalasaun. Uza pasu sira-ne’e:',
+      step1: 'Klik butaun Share iha Safari.',
+      step2: 'Halo scroll no hili "Add to Home Screen".',
+      step3: 'Klik "Add" atu instala Overseer Contact Manager.',
+      note: 'Depois instala, loke aplikasaun husi ita-nia Ekrã Prinsipál atu hetan esperiénsia offline di’ak liu.',
+      done: 'Hotu',
+    },
+    update: {
+      title: 'Atualizasaun Disponível',
+      message: 'Versaun foun prontu ona. Atualiza agora atu hetan hadia foun no file offline foun.',
+      offlineReady: 'Aplikasaun prontu atu uza offline.',
+      updateNow: 'Atualiza Agora',
+      later: 'Depois',
+    },
+  },
 }

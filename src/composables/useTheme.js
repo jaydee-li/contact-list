@@ -46,6 +46,7 @@ function supportsCssDynamicTheme() {
  * Applies the active theme palette onto `document.documentElement`.
  * Uses CSS Color 5 derivation in `variables.css` when supported by the browser,
  * and falls back to the JS `colorEngine` palette in older environments.
+ * Also syncs browser chrome (`meta[name="theme-color"]`) and root background color.
  * @param {string} baseColor
  * @param {ColorMode} colorMode
  */
@@ -57,6 +58,12 @@ export function applyThemeToDocument(baseColor, colorMode) {
   const hasCustomBase = Boolean(normalizeHex(baseColor))
 
   root.dataset.theme = hasCustomBase ? palette.colorMode : colorMode === 'light' ? 'light' : 'dark'
+  root.style.backgroundColor = palette['--bg-color']
+
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]')
+  if (themeColorMeta) {
+    themeColorMeta.setAttribute('content', palette['--bg-color'])
+  }
 
   if (supportsCssDynamicTheme()) {
     for (const prop of THEME_CSS_PROPS) {

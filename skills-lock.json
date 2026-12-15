@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "pwa-development": {
+      "commit": "8b02956288b185d1979e1e8877a0afe437cffa9a",
+      "computedHash": "dfff1cfb9ced1ba365ac56c65d52eac9aed14783674e76374da3751d6ac8c251",
+      "skillPath": "skills/pwa-development/SKILL.md",
+      "source": "alinaqi/maggy",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

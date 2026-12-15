@@ -316,4 +316,31 @@ export default {
       emergencyContacts: 'Emergency Contacts',
     },
   },
+  pwa: {
+    install: {
+      title: 'Install App',
+      message: 'Install Overseer Contact Manager for faster access and offline use.',
+      iosTitle: 'Add to Home Screen',
+      iosMessage: 'Install this app on your iPhone/iPad for quick offline access.',
+      install: 'Install',
+      howToInstall: 'How to install',
+      showSteps: 'Show Steps',
+    },
+    ios: {
+      title: 'Install on iPhone / iPad',
+      subtitle: 'Safari does not show an install prompt. Use these steps:',
+      step1: 'Tap the Share button in Safari.',
+      step2: 'Scroll and tap "Add to Home Screen".',
+      step3: 'Tap "Add" to install Overseer Contact Manager.',
+      note: 'After installing, open the app from your Home Screen for the best offline experience.',
+      done: 'Done',
+    },
+    update: {
+      title: 'Update Available',
+      message: 'A new version is ready. Update now to get the latest fixes and offline files.',
+      offlineReady: 'App is ready for offline use.',
+      updateNow: 'Update Now',
+      later: 'Later',
+    },
+  },
 }

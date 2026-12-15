@@ -13,6 +13,7 @@ export const STORAGE_KEYS = Object.freeze({
   COLOR_MODE: 'ocm_color_mode',
   DEFAULT_GROUP: 'ocm_default_group',
   DEFAULT_COUNTRY_CODE: 'ocm_default_country_code',
+  PWA_INSTALL_DISMISSED: 'ocm_pwa_install_dismissed',
 })
 
 /** @typedef {'en' | 'tet'} SupportedLocale */
@@ -115,6 +116,22 @@ export function setDefaultCountryCode(defaultCountryCode) {
     STORAGE_KEYS.DEFAULT_COUNTRY_CODE,
     normalizeCountryCode(defaultCountryCode, DEFAULT_SETTINGS.defaultCountryCode),
   )
+}
+
+/**
+ * Reads whether the PWA install prompt/toast was dismissed on this device.
+ * @returns {boolean}
+ */
+export function getPwaInstallDismissed() {
+  return readStorage(STORAGE_KEYS.PWA_INSTALL_DISMISSED, '0') === '1'
+}
+
+/**
+ * Persists dismissal state for the PWA install prompt/toast.
+ * @param {boolean} dismissed
+ */
+export function setPwaInstallDismissed(dismissed) {
+  writeStorage(STORAGE_KEYS.PWA_INSTALL_DISMISSED, dismissed ? '1' : '0')
 }
 
 /**

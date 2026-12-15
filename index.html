@@ -1,10 +1,52 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="en">
   <head>
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#162b4c">
+    <meta name="color-scheme" content="dark light">
+    <meta name="description" content="Private, offline-first contact manager for field overseers.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="OCM Contacts">
+    <title>Overseer Contact Manager</title>
+    <script>
+      ;(() => {
+        try {
+          const STORAGE_KEYS = {
+            baseColor: 'ocm_base_color',
+            colorMode: 'ocm_color_mode',
+          }
+          const DEFAULT_DARK = '#162b4c'
+          const DEFAULT_LIGHT = '#e6eef8'
+          const normalizeHex = (raw) => {
+            if (typeof raw !== 'string') return null
+            const value = raw.trim().toLowerCase()
+            const m3 = /^#([0-9a-f]{3})$/.exec(value)
+            if (m3) {
+              const [r, g, b] = m3[1].split('')
+              return `#${r}${r}${g}${g}${b}${b}`
+            }
+            const m6 = /^#([0-9a-f]{6})$/.exec(value)
+            return m6 ? `#${m6[1]}` : null
+          }
+          const baseColor = normalizeHex(localStorage.getItem(STORAGE_KEYS.baseColor) || '')
+          const modeRaw = localStorage.getItem(STORAGE_KEYS.colorMode)
+          const colorMode = modeRaw === 'light' ? 'light' : 'dark'
+          const bg = baseColor || (colorMode === 'light' ? DEFAULT_LIGHT : DEFAULT_DARK)
+          const root = document.documentElement
+          root.style.backgroundColor = bg
+          root.style.setProperty('--bg-color', bg)
+          root.dataset.theme = baseColor ? 'custom' : colorMode
+          const meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', bg)
+        } catch {
+          // Ignore storage access errors and fall back to static defaults.
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="app"></div>
