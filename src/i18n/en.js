@@ -222,7 +222,10 @@ export default {
     noExtraDetails: 'No additional contact details recorded.',
   },
   transfer: {
-    exportTitle: 'Export Contacts (.json)',
+    jsonCardTitle: 'JSON Backup (.json)',
+    jsonCardHint:
+      'Export a full-fidelity JSON backup or import/merge a JSON backup file. This card has its own export scope.',
+    exportTitle: 'Export JSON Backup',
     exportHint:
       'Download a portable local backup for all contacts, selected tags, or specific people.',
     scopeLabel: 'Export Scope',
@@ -258,6 +261,32 @@ export default {
     cancelImportButton: 'Cancel Import',
     importSuccess:
       'Import complete: added {added} and updated {updated} contact(s), synced {tags} new tag(s).',
+    csvCardTitle: 'CSV Export (.csv)',
+    csvCardHint:
+      'Export a spreadsheet with its own scope and selectable columns. CSV is export-only.',
+    csvScopeLabel: 'CSV Export Scope',
+    csvExportSummary: '{contacts} contact(s) ready for CSV export.',
+    csvColumnsLabel: 'CSV Columns',
+    csvColumnsHint: 'Choose which columns to include in the spreadsheet export.',
+    csvSelectAll: 'Select All',
+    csvClear: 'Clear',
+    csvExportButton: 'Download Spreadsheet (.csv)',
+    csvNoColumnsError: 'Select at least one column to export.',
+    csvExportSuccess: 'Downloaded {filename} ({count} contact(s)).',
+    csvFields: {
+      displayName: 'Display Name',
+      fullName: 'Full Name',
+      phones: 'Phone Numbers',
+      emails: 'Email Addresses',
+      tags: 'Groups / Tags',
+      address: 'Address',
+      gpsCoordinates: 'GPS Coordinates',
+      emergencyContacts: 'Emergency Contacts',
+      medicalNotes: 'Medical Notes',
+      additionalNotes: 'Additional Notes',
+      dateCreated: 'Date Created',
+      lastUpdated: 'Last Time Updated',
+    },
   },
   diffReview: {
     progress: 'Conflict {current} of {total}',

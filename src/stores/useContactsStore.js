@@ -29,7 +29,7 @@ export const useContactsStore = defineStore('contacts', () => {
    * @returns {Contact[]}
    */
   function snapshotContacts() {
-    return structuredClone(toRaw(contacts.value))
+    return JSON.parse(JSON.stringify(toRaw(contacts.value)))
   }
 
   /**

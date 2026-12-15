@@ -26,10 +26,10 @@ describe('App', () => {
     const navLinks = wrapper.findAll('.bottom-nav__btn')
     expect(navLinks).toHaveLength(5)
     expect(navLinks.map((link) => link.text())).toEqual([
-      'Home',
+      'Search',
       'Tags',
       'Add Contact',
-      'Import / Export',
+      'Backups',
       'Settings',
     ])
 

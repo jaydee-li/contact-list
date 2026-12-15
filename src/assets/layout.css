@@ -53,6 +53,11 @@
   margin-top: var(--space-1);
 }
 
+.app-version {
+  white-space: nowrap;
+  align-self: center;
+}
+
 .stack {
   display: flex;
   flex-direction: column;

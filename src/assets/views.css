@@ -718,6 +718,25 @@
   background-color: var(--surface-color);
 }
 
+.csv-columns-scroll {
+  max-height: 280px;
+}
+
+@media (min-width: 640px) {
+  .csv-columns-scroll {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1) var(--space-2);
+  }
+}
+
+.section-divider {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--border-color);
+  margin: var(--space-2) 0;
+}
+
 .import-dropzone {
   display: flex;
   flex-direction: column;

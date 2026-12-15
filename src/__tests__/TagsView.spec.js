@@ -193,8 +193,13 @@ describe('TagsView', () => {
     // 2. Merge 'bidau west' -> 'medical'
     const westRow = wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau West'))
     await westRow.findAll('button').find((b) => b.text() === 'Merge').trigger('click')
-    await westRow.find('select').setValue('medical')
-    await westRow.find('form').trigger('submit')
+    await flushPromises()
+
+    const mergeRow = () => wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau West'))
+    await mergeRow().find('select').setValue('medical')
+    await flushPromises()
+    await mergeRow().find('form.tag-inline-panel').trigger('submit')
+    await flushPromises()
     await flushPromises()
 
     expect(tagsStore.tags).not.toContain('bidau west')

@@ -111,7 +111,7 @@ describe('SettingsView', () => {
     await wrapper.find('#settings-locale').setValue('tet')
     await wrapper.find('#settings-base-color').setValue('#224466')
 
-    const resetBtn = wrapper.findAll('button').find((b) => b.text().includes('Repoin'))
+    const resetBtn = wrapper.findAll('button').find((b) => b.text().includes('Apaga Konfigurasaun'))
     await resetBtn.trigger('click')
 
     expect(window.localStorage.getItem(STORAGE_KEYS.LOCALE)).toBeNull()

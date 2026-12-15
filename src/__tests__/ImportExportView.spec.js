@@ -39,6 +39,7 @@ vi.mock('../services/tagStorage.js', async (importOriginal) => {
 import ImportExportView from '../views/ImportExportView.vue'
 import ImportDiffReview from '../components/ImportDiffReview.vue'
 import * as jsonTransferService from '../services/jsonTransferService.js'
+import * as csvExportService from '../services/csvExportService.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { useTagsStore } from '../stores/useTagsStore.js'
@@ -131,7 +132,7 @@ describe('ImportExportView & ImportDiffReview', () => {
 
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Download .json Backup')
+      .find((b) => b.text() === 'Download Backup File (.json)')
       .trigger('click')
 
     expect(downloadSpy).toHaveBeenCalledTimes(1)
@@ -143,7 +144,7 @@ describe('ImportExportView & ImportDiffReview', () => {
     await wrapper.find('input[type="radio"][value="contacts"]').setValue(true)
     await wrapper
       .findAll('button')
-      .find((b) => b.text() === 'Download .json Backup')
+      .find((b) => b.text() === 'Download Backup File (.json)')
       .trigger('click')
     expect(wrapper.find('.field-error').text()).toBe('Select at least one contact to export.')
 
@@ -289,5 +290,189 @@ describe('ImportExportView & ImportDiffReview', () => {
 
     expect(wrapper.find('.field-error').text()).toContain('Invalid JSON file')
     expect(wrapper.findComponent(ImportDiffReview).exists()).toBe(false)
+  })
+
+  it('shows validation error for structurally invalid import payloads', async () => {
+    const wrapper = mount(ImportExportView)
+    await flushPromises()
+
+    const badFile = createFakeJsonFile('missing-contacts.json', {
+      schemaVersion: 1,
+      tags: ['bidau'],
+    })
+    const input = wrapper.find('#import-json-input')
+    Object.defineProperty(input.element, 'files', {
+      configurable: true,
+      value: [badFile],
+    })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(wrapper.find('.field-error').text()).toContain('Missing "contacts"')
+    expect(wrapper.findComponent(ImportDiffReview).exists()).toBe(false)
+  })
+
+  it('shows import summary with nothing to commit when all imported contacts are unchanged', async () => {
+    const wrapper = mount(ImportExportView)
+    await flushPromises()
+
+    const unchangedPayload = {
+      schemaVersion: 1,
+      exportedAt: '01950000-0000-7000-8000-000000000999',
+      tags: ['bidau', 'comoro', 'medical'],
+      contacts: structuredClone(mockDb.contacts),
+    }
+
+    const file = createFakeJsonFile('unchanged.json', unchangedPayload)
+    const input = wrapper.find('#import-json-input')
+    Object.defineProperty(input.element, 'files', {
+      configurable: true,
+      value: [file],
+    })
+    await input.trigger('change')
+    await flushPromises()
+
+    expect(wrapper.findComponent(ImportDiffReview).exists()).toBe(false)
+    expect(wrapper.text()).toContain('Pre-Import Summary')
+    const stats = wrapper.findAll('.summary-stat').map((el) => ({
+      value: el.find('.summary-stat__value').text(),
+      label: el.find('.summary-stat__label').text(),
+    }))
+    expect(stats).toEqual([
+      { value: '0', label: 'New contacts to add' },
+      { value: '0', label: 'Updates accepted' },
+      { value: '0', label: 'Updates skipped' },
+      { value: '3', label: 'Unchanged contacts' },
+      { value: '0', label: 'New normalized tags to sync' },
+    ])
+
+    expect(wrapper.text()).toContain('No new contacts, accepted updates, or new tags to save.')
+    const confirmButton = wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Confirm & Save Import')
+    expect(confirmButton.attributes('disabled')).toBeDefined()
+  })
+
+  it('exports CSV with independent scope, selected columns, and localized headers', async () => {
+    const downloadSpy = vi.spyOn(csvExportService, 'downloadCsv').mockImplementation(() => {})
+    const buildSpy = vi.spyOn(csvExportService, 'buildContactsCsv')
+
+    const wrapper = mount(ImportExportView)
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('3 contact(s) ready for CSV export.')
+
+    // CSV scope is independent from JSON scope: set JSON to tags but keep CSV on all
+    await wrapper.find('input[type="radio"][name="json-export-scope"][value="tags"]').setValue(true)
+    await wrapper.find('input[type="checkbox"][value="comoro"]').setValue(true)
+    expect(wrapper.text()).toContain('1 contact(s) and 1 tag(s) ready to export.')
+    expect(wrapper.text()).toContain('3 contact(s) ready for CSV export.')
+
+    // Limit CSV columns to Display Name + Address (uncheck others)
+    const csvColumnKeysToUncheck = csvExportService.DEFAULT_CSV_FIELD_KEYS.filter(
+      (key) => key !== 'displayName' && key !== 'address',
+    )
+    for (const key of csvColumnKeysToUncheck) {
+      const checkbox = wrapper.find(`input[type="checkbox"][value="${key}"]`)
+      expect(checkbox.exists()).toBe(true)
+      await checkbox.setValue(false)
+    }
+
+    const csvCard = wrapper.find('#csv-card-title').element.closest('section')
+    const csvDownloadButton = Array.from(csvCard.querySelectorAll('button')).find((btn) =>
+      btn.textContent.includes('Download Spreadsheet (.csv)'),
+    )
+    expect(csvDownloadButton).toBeTruthy()
+    csvDownloadButton.click()
+    await flushPromises()
+
+    expect(buildSpy).toHaveBeenCalledTimes(1)
+    const buildArgs = buildSpy.mock.calls[0][0]
+    expect(buildArgs.selectedFieldKeys).toEqual(['displayName', 'address'])
+    expect(buildArgs.locale).toBe('en')
+    expect(buildArgs.headerLabelByKey.displayName).toBe('Display Name')
+    expect(buildArgs.headerLabelByKey.address).toBe('Address')
+    expect(buildArgs.contacts).toHaveLength(3)
+
+    expect(downloadSpy).toHaveBeenCalledTimes(1)
+    const [csvContent, filename] = downloadSpy.mock.calls[0]
+    expect(filename).toMatch(/^overseer-contacts-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(csvContent.startsWith('\uFEFF')).toBe(true)
+    const [headerLine] = csvContent.replace(/^\uFEFF/, '').split('\r\n')
+    expect(headerLine).toBe('Display Name,Address')
+    expect(csvContent).toContain('Maria Soares')
+    expect(csvContent).not.toContain('Medical Notes')
+
+    expect(wrapper.text()).toContain('Downloaded')
+    expect(wrapper.text()).toContain('(3 contact(s)).')
+
+    downloadSpy.mockRestore()
+    buildSpy.mockRestore()
+  })
+
+  it('applies CSV scope filtering and validates empty contact/column selections', async () => {
+    const downloadSpy = vi.spyOn(csvExportService, 'downloadCsv').mockImplementation(() => {})
+
+    const wrapper = mount(ImportExportView)
+    await flushPromises()
+
+    const csvCard = wrapper.find('#csv-card-title').element.closest('section')
+    const getCsvButton = (label) =>
+      Array.from(csvCard.querySelectorAll('button')).find((btn) => btn.textContent.includes(label))
+    const getCsvError = () => csvCard.querySelector('.field-error')
+
+    // Filter by tag scope inside CSV card
+    const csvTagRadio = csvCard.querySelector('input[type="radio"][name="csv-export-scope"][value="tags"]')
+    csvTagRadio.checked = true
+    csvTagRadio.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+
+    const comoroCheckbox = Array.from(csvCard.querySelectorAll('input[type="checkbox"]')).find(
+      (el) => el.value === 'comoro',
+    )
+    comoroCheckbox.checked = true
+    comoroCheckbox.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+
+    expect(csvCard.textContent).toContain('1 contact(s) ready for CSV export.')
+
+    getCsvButton('Download Spreadsheet (.csv)').click()
+    await flushPromises()
+
+    expect(downloadSpy).toHaveBeenCalledTimes(1)
+    const [csvContent] = downloadSpy.mock.calls[0]
+    expect(csvContent).toContain('Joao Martins')
+    expect(csvContent).not.toContain('Maria Soares')
+    expect(csvContent).not.toContain('Ana Costa')
+
+    // CSV specific contacts scope with no selection -> validation error
+    downloadSpy.mockClear()
+    const csvContactsRadio = csvCard.querySelector(
+      'input[type="radio"][name="csv-export-scope"][value="contacts"]',
+    )
+    csvContactsRadio.checked = true
+    csvContactsRadio.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+
+    getCsvButton('Download Spreadsheet (.csv)').click()
+    await flushPromises()
+    expect(getCsvError().textContent).toBe('Select at least one contact to export.')
+    expect(downloadSpy).not.toHaveBeenCalled()
+
+    // No columns selected -> column validation error
+    const csvAllRadio = csvCard.querySelector('input[type="radio"][name="csv-export-scope"][value="all"]')
+    csvAllRadio.checked = true
+    csvAllRadio.dispatchEvent(new Event('change', { bubbles: true }))
+    await flushPromises()
+
+    getCsvButton('Clear').click()
+    await flushPromises()
+    getCsvButton('Download Spreadsheet (.csv)').click()
+    await flushPromises()
+
+    expect(getCsvError().textContent).toBe('Select at least one column to export.')
+    expect(downloadSpy).not.toHaveBeenCalled()
+
+    downloadSpy.mockRestore()
   })
 })

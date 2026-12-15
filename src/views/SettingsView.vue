@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import pkg from '../../package.json'
 import { useI18n } from '../composables/useI18n.js'
 import { useTheme } from '../composables/useTheme.js'
 import { formatTagLabel } from '../utils/contactSearch.js'
@@ -21,6 +22,8 @@ const { baseColor, colorMode, palette, setBaseColor, setColorMode, resetTheme } 
 const contactsStore = useContactsStore()
 const tagsStore = useTagsStore()
 const uiStore = useUiStore()
+
+const appVersion = pkg.version
 
 const initial = loadSettings()
 const defaultGroup = ref(initial.defaultGroup)
@@ -148,6 +151,9 @@ onMounted(() => {
         <h1 id="settings-view-title" class="view-title">{{ t('views.settings.title') }}</h1>
         <p class="view-subtitle">{{ t('views.settings.subtitle') }}</p>
       </div>
+      <span class="badge badge--muted app-version" aria-label="App version"
+        >App Version {{ appVersion }}</span
+      >
     </header>
 
     <div v-if="statusMessage" class="badge badge--success" role="status" aria-live="polite">

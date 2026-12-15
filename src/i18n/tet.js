@@ -223,7 +223,10 @@ export default {
     noExtraDetails: 'La iha detallu adisionál ne’ebé rai.',
   },
   transfer: {
-    exportTitle: 'Backup Kontaktu (.json)',
+    jsonCardTitle: 'Backup JSON (.json)',
+    jsonCardHint:
+      'Esporta backup JSON kompletu ka importa/kahur file backup JSON. Karta ida-ne’e iha nia skopu esporta rasik.',
+    exportTitle: 'Esporta Backup JSON',
     exportHint:
       'Download kopia seguransa lokal ba kontaktu hotu, Grupu ne’ebé hili, ka ema espesífiku.',
     scopeLabel: 'Hili saida mak sei esporta:',
@@ -259,6 +262,32 @@ export default {
     cancelImportButton: 'Kansela Importasaun',
     importSuccess:
       'Importasaun kompletu: aumenta {added}, mudansa {updated}, no sinkroniza Grupu foun {tags}.',
+    csvCardTitle: 'Esporta CSV (.csv)',
+    csvCardHint:
+      'Esporta spreadsheet ho nia skopu rasik no koluna ne’ebé bele hili. CSV esporta de’it.',
+    csvScopeLabel: 'Skopu Esporta CSV',
+    csvExportSummary: 'Kontaktu {contacts} prontu atu esporta ba CSV.',
+    csvColumnsLabel: 'Koluna CSV',
+    csvColumnsHint: 'Hili koluna sira ne’ebé atu inklui iha esportasaun spreadsheet.',
+    csvSelectAll: 'Hili Hotu',
+    csvClear: 'Hamoos',
+    csvExportButton: 'Download Spreadsheet (.csv)',
+    csvNoColumnsError: 'Hili pelumenus koluna ida atu esporta.',
+    csvExportSuccess: 'Download ona {filename} (kontaktu {count}).',
+    csvFields: {
+      displayName: 'Naran Hatudu',
+      fullName: 'Naran Kompletu',
+      phones: 'Numeru Telefone',
+      emails: 'Email',
+      tags: 'Grupu / Etiketa',
+      address: 'Hela Fatin',
+      gpsCoordinates: 'Koordenada GPS',
+      emergencyContacts: 'Kontaktu Emerjénsia',
+      medicalNotes: 'Nota Médiku',
+      additionalNotes: 'Nota Adisionál',
+      dateCreated: 'Data Kriasaun',
+      lastUpdated: 'Data Atualizasaun Ikus',
+    },
   },
   diffReview: {
     progress: 'Konflitu {current} husi {total}',
