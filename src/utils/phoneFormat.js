@@ -21,6 +21,12 @@ export const COUNTRY_CODE_OPTIONS = Object.freeze([
   { code: '1', label: 'United States / Canada (+1)' },
 ])
 
+/** Sentinel value used by country-code selects to indicate a custom code entry. */
+export const CUSTOM_COUNTRY_CODE_VALUE = '__custom__'
+
+/** Maximum number of digits accepted for a custom dialing country code. */
+export const MAX_COUNTRY_CODE_DIGITS = 4
+
 /**
  * Extracts only ASCII digits from an arbitrary string.
  * @param {unknown} raw
@@ -39,6 +45,53 @@ export function extractDigits(raw) {
 export function normalizeCountryCode(countryCode, fallback = '670') {
   const digits = extractDigits(countryCode)
   return digits || extractDigits(fallback)
+}
+
+/**
+ * Sanitizes a user-typed custom country code to at most `maxDigits` digits.
+ * Returns an empty string when no digits are present.
+ * @param {unknown} raw
+ * @param {number} [maxDigits=MAX_COUNTRY_CODE_DIGITS]
+ * @returns {string}
+ */
+export function sanitizeCountryCodeInput(raw, maxDigits = MAX_COUNTRY_CODE_DIGITS) {
+  return extractDigits(raw).slice(0, maxDigits)
+}
+
+/**
+ * Builds a deduped country-code option list: presets first, then saved custom codes,
+ * then the current value (if it is a non-preset/custom code not already present).
+ * @param {Iterable<string>} [extraCodes=[]]
+ * @param {unknown} [currentCode='']
+ * @returns {Array<{ code: string, label: string, custom?: boolean }>}
+ */
+export function buildCountryCodeOptions(extraCodes = [], currentCode = '') {
+  const presetCodes = new Set(COUNTRY_CODE_OPTIONS.map((opt) => opt.code))
+  /** @type {Array<{ code: string, label: string, custom?: boolean }>} */
+  const options = COUNTRY_CODE_OPTIONS.map((opt) => ({ ...opt }))
+  const seen = new Set(presetCodes)
+
+  const addCustom = (raw) => {
+    const code = sanitizeCountryCodeInput(raw)
+    if (!code || seen.has(code)) return
+    seen.add(code)
+    options.push({ code, label: `+${code}`, custom: true })
+  }
+
+  for (const code of extraCodes || []) addCustom(code)
+  addCustom(currentCode)
+
+  return options
+}
+
+/**
+ * Returns true when a code exists in the preset country code list.
+ * @param {unknown} code
+ * @returns {boolean}
+ */
+export function isPresetCountryCode(code) {
+  const normalized = sanitizeCountryCodeInput(code)
+  return COUNTRY_CODE_OPTIONS.some((opt) => opt.code === normalized)
 }
 
 /**

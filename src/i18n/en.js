@@ -1,5 +1,5 @@
 /**
- * @fileoverview English (`en`) UI dictionary for Overseer Contact Manager.
+ * @fileoverview English (`en`) UI dictionary for Emergency Contact App.
  */
 
 export default {
@@ -53,6 +53,9 @@ export default {
     allContactsOption: 'None / All Contacts',
     defaultCountryCodeLabel: 'Default Country Code',
     defaultCountryCodeHint: 'Pre-selected dialing prefix for new phone inputs and WhatsApp links.',
+    customCountryCodeOption: 'Other (custom...)',
+    customCountryCodeLabel: 'Custom country code',
+    customCountryCodePlaceholder: 'e.g., 886',
     themeTitle: 'Theme Color',
     baseColorLabel: 'Custom Base Color',
     baseColorHint:
@@ -71,6 +74,8 @@ export default {
       'Clears device preferences (language, theme color, default group, and country code). Your contacts and tags will not be deleted.',
     resetButton: 'Reset App Settings',
     resetSuccess: 'App preferences have been reset to defaults.',
+    installUnavailableHint:
+      'If the Install button is not available, use your browser menu (e.g. "Install app" or "Add to Home Screen").',
     dangerZoneTitle: 'Delete All Local Data (Privacy Wipe)',
     dangerZoneDescription:
       'Permanently deletes all contacts and tags from this device.',
@@ -126,6 +131,9 @@ export default {
     addPhoneButton: 'Add Phone',
     noPhonesHint: 'No phone numbers added yet.',
     countryCodeLabel: 'Country Code',
+    customCountryCodeOption: 'Other (custom...)',
+    customCountryCodeLabel: 'Custom code',
+    customCountryCodePlaceholder: 'e.g., 886',
     phoneNumberLabel: 'Phone Number',
     phoneNumberPlaceholder: 'e.g., 7723 4567',
     entryLabel: 'Label',
@@ -319,7 +327,7 @@ export default {
   pwa: {
     install: {
       title: 'Install App',
-      message: 'Install Overseer Contact Manager for faster access and offline use.',
+      message: 'Install Emergency Contact App for faster access and offline use.',
       iosTitle: 'Add to Home Screen',
       iosMessage: 'Install this app on your iPhone/iPad for quick offline access.',
       install: 'Install',
@@ -331,7 +339,7 @@ export default {
       subtitle: 'Safari does not show an install prompt. Use these steps:',
       step1: 'Tap the Share button in Safari.',
       step2: 'Scroll and tap "Add to Home Screen".',
-      step3: 'Tap "Add" to install Overseer Contact Manager.',
+      step3: 'Tap "Add" to install Emergency Contact App.',
       note: 'After installing, open the app from your Home Screen for the best offline experience.',
       done: 'Done',
     },

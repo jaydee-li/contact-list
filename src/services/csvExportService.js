@@ -1,5 +1,5 @@
 /**
- * @fileoverview Zero-dependency CSV export for Overseer Contact Manager.
+ * @fileoverview Zero-dependency CSV export for Emergency Contact App.
  * Builds UTF-8 BOM + RFC 4180 CSV content with localized headers and selectable columns.
  */
 

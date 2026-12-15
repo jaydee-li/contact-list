@@ -1,6 +1,6 @@
-# Overseer Contact Manager
+# Emergency Contact App
 
-**Overseer Contact Manager** is a private, offline-first, mobile-responsive contact directory built with Vue 3, Vite, Pinia, and Localbase (IndexedDB). It is designed for overseers and community coordinators managing ~80–150 contacts who need instant offline access to contact details, medical/emergency notes, tag-based groups, one-tap calling/messaging, and conflict-reviewed `.json` backup and sharing.
+**Emergency Contact App** is a private, offline-first, mobile-responsive contact directory built with Vue 3, Vite, Pinia, and Localbase (IndexedDB). It is designed for overseers and community coordinators managing ~80–150 contacts who need instant offline access to contact details, medical/emergency notes, tag-based groups, one-tap calling/messaging, and conflict-reviewed `.json` backup and sharing.
 
 - **100% Local-First Privacy:** Contacts and tags are stored strictly on your device in browser **IndexedDB** (`overseer-contact-manager`). There is no backend server, cloud sync, telemetry, or analytics.
 - **Online Enhancement Only:** When internet connectivity is detected (`navigator.onLine`), the contact form unlocks an interactive **Leaflet + OpenStreetMap** map picker with Nominatim search for selecting GPS coordinates. Offline mode falls back seamlessly to manual coordinate entry.

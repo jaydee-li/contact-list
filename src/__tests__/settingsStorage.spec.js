@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import {
   DEFAULT_SETTINGS,
   loadSettings,
+  loadCustomCountryCodes,
+  saveCustomCountryCode,
   setLocale,
   setBaseColor,
   setColorMode,
@@ -36,5 +38,16 @@ describe('settingsStorage service', () => {
 
     resetAllSettings()
     expect(loadSettings()).toEqual(DEFAULT_SETTINGS)
+  })
+
+  it('persists custom country codes (deduped, digits-only) and clears them on reset', () => {
+    expect(saveCustomCountryCode('+886')).toEqual(['886'])
+    expect(saveCustomCountryCode('886')).toEqual(['886'])
+    expect(saveCustomCountryCode('1')).toEqual(['886']) // preset, not stored as custom
+    expect(saveCustomCountryCode('  +49 ')).toEqual(['886', '49'])
+    expect(loadCustomCountryCodes()).toEqual(['886', '49'])
+
+    resetAllSettings()
+    expect(loadCustomCountryCodes()).toEqual([])
   })
 })

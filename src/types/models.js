@@ -1,5 +1,5 @@
 /**
- * @fileoverview Canonical JSDoc data model contracts for Overseer Contact Manager.
+ * @fileoverview Canonical JSDoc data model contracts for Emergency Contact App.
  * Plain JavaScript only — no TypeScript syntax.
  */
 

@@ -56,8 +56,8 @@ async function handleInstall() {
 
     <IosInstallModal :show="isIosGuideOpen" @close="closeIosGuide" />
     <PwaUpdateModal
-      :show="needRefresh || offlineReady"
-      :offline-ready="offlineReady"
+      :show="needRefresh"
+      :offline-ready="false"
       @update="applyUpdate"
       @close="closeUpdatePrompt"
     />

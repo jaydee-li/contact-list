@@ -19,10 +19,10 @@ export default defineConfig(({ mode }) => {
               registerType: 'prompt',
               includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
               manifest: {
-                name: 'Overseer Contact Manager',
-                short_name: 'OCM Contacts',
+                name: 'Emergency Contact App',
+                short_name: 'ECA',
                 description:
-                  'Private, offline-first contact manager for field overseers. Works offline and installs as a PWA.',
+                  'Private, offline-first emergency contact manager. Works offline and installs as a PWA.',
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',

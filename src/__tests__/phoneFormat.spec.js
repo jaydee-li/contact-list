@@ -5,6 +5,8 @@ import {
   buildSmsLink,
   buildWhatsAppLink,
   buildMailtoLink,
+  buildCountryCodeOptions,
+  sanitizeCountryCodeInput,
   stripLeadingZeros,
 } from '../utils/phoneFormat.js'
 
@@ -31,5 +33,18 @@ describe('phoneFormat utilities', () => {
     expect(buildMailtoLink('')).toBe('')
     expect(buildMailtoLink('bad email@example.org')).toBe('')
     expect(buildMailtoLink('user@example.org?subject=evil')).toBe('')
+  })
+
+  it('sanitizes custom country code input and builds deduped options', () => {
+    expect(sanitizeCountryCodeInput('+886')).toBe('886')
+    expect(sanitizeCountryCodeInput('  +1-234 ')).toBe('1234')
+    expect(sanitizeCountryCodeInput('')).toBe('')
+
+    const options = buildCountryCodeOptions(['886', '64', '+49'], '886')
+    expect(options.some((o) => o.code === '886')).toBe(true)
+    expect(options.filter((o) => o.code === '886')).toHaveLength(1)
+    expect(options.some((o) => o.code === '49' && o.custom)).toBe(true)
+    // preset remains present once
+    expect(options.filter((o) => o.code === '64')).toHaveLength(1)
   })
 })

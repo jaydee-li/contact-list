@@ -1,4 +1,4 @@
-# AGENTS.md — Overseer Contact Manager
+# AGENTS.md — Emergency Contact App
 
 A private, offline-first, mobile-responsive Progressive Web Application (PWA) built with **Vue 3** (Composition API + `<script setup>`), **Vite**, **`vite-plugin-pwa`**, **Pinia** (Setup Stores), **Localbase** (IndexedDB), **Leaflet** (OpenStreetMap + Nominatim), and **Plain JavaScript (ES2022+) with JSDoc**. Designed for field overseers managing ~80–150 contacts in low- or zero-connectivity environments, it supports bilingual UI (**English** and **Tetun Dili**), one-tap communication/GPS actions, full-fidelity `.json` backup/merge import with conflict diffing, and printable `.csv` spreadsheet export.
 

@@ -1,6 +1,6 @@
 {
-  "name": "contact-list",
-  "version": "0.5.0",
+  "name": "emergency-contact-app",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {

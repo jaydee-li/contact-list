@@ -1,6 +1,6 @@
 /**
  * @fileoverview Pure JSON export bundle generation, import validation, deep contact diffing,
- * and UUIDv7 chronological comparison for Overseer Contact Manager.
+ * and UUIDv7 chronological comparison for Emergency Contact App.
  */
 
 import { CONTACT_SCHEMA_VERSION } from '../types/models.js'

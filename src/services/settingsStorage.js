@@ -5,7 +5,11 @@
 
 import { normalizeHex } from '../utils/colorEngine.js'
 import { normalizeTagKey } from '../utils/contactSearch.js'
-import { normalizeCountryCode } from '../utils/phoneFormat.js'
+import {
+  COUNTRY_CODE_OPTIONS,
+  normalizeCountryCode,
+  sanitizeCountryCodeInput,
+} from '../utils/phoneFormat.js'
 
 export const STORAGE_KEYS = Object.freeze({
   LOCALE: 'ocm_locale',
@@ -13,6 +17,7 @@ export const STORAGE_KEYS = Object.freeze({
   COLOR_MODE: 'ocm_color_mode',
   DEFAULT_GROUP: 'ocm_default_group',
   DEFAULT_COUNTRY_CODE: 'ocm_default_country_code',
+  CUSTOM_COUNTRY_CODES: 'ocm_custom_country_codes',
   PWA_INSTALL_DISMISSED: 'ocm_pwa_install_dismissed',
 })
 
@@ -116,6 +121,62 @@ export function setDefaultCountryCode(defaultCountryCode) {
     STORAGE_KEYS.DEFAULT_COUNTRY_CODE,
     normalizeCountryCode(defaultCountryCode, DEFAULT_SETTINGS.defaultCountryCode),
   )
+}
+
+/**
+ * Normalizes and dedupes custom country codes for local persistence.
+ * @param {unknown} raw
+ * @returns {string[]}
+ */
+function normalizeCustomCountryCodes(raw) {
+  if (!Array.isArray(raw)) return []
+  /** @type {string[]} */
+  const out = []
+  const seen = new Set()
+  for (const item of raw) {
+    const code = sanitizeCountryCodeInput(item)
+    if (!code || seen.has(code)) continue
+    seen.add(code)
+    out.push(code)
+  }
+  return out
+}
+
+/**
+ * Loads saved custom dialing country codes (digits only).
+ * @returns {string[]}
+ */
+export function loadCustomCountryCodes() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.CUSTOM_COUNTRY_CODES)
+    if (!raw) return []
+    return normalizeCustomCountryCodes(JSON.parse(raw))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Persists a custom dialing country code so it appears in country-code dropdowns.
+ * Preset codes and empty values are ignored.
+ * @param {unknown} code
+ * @returns {string[]}
+ */
+export function saveCustomCountryCode(code) {
+  const normalized = sanitizeCountryCodeInput(code)
+  const current = loadCustomCountryCodes()
+  if (!normalized) return current
+  // avoid duplicating built-in presets in stored custom list
+  const presets = new Set(COUNTRY_CODE_OPTIONS.map((opt) => opt.code))
+  if (presets.has(normalized)) return current
+  if (current.includes(normalized)) return current
+  const next = [...current, normalized]
+  try {
+    window.localStorage.setItem(STORAGE_KEYS.CUSTOM_COUNTRY_CODES, JSON.stringify(next))
+  } catch {
+    // Ignore storage errors gracefully
+  }
+  return next
 }
 
 /**
