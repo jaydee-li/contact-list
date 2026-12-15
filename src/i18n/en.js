@@ -53,14 +53,11 @@ export default {
     allContactsOption: 'None / All Contacts',
     defaultCountryCodeLabel: 'Default Country Code',
     defaultCountryCodeHint: 'Pre-selected dialing prefix for new phone inputs and WhatsApp links.',
-    customCountryCodeOption: 'Other (custom...)',
-    customCountryCodeLabel: 'Custom country code',
-    customCountryCodePlaceholder: 'e.g., 886',
     themeTitle: 'Theme Color',
     baseColorLabel: 'Custom Base Color',
     baseColorHint:
       'Select one color that will be used as the theme color for the entire app.',
-    colorModeLabel: 'Fallback Mode (when no custom color is active)',
+    colorModeLabel: 'Select Standard Colors (when no custom color is active)',
     darkMode: 'Dark',
     lightMode: 'Light',
     clearCustomColor: 'Use Fallback Mode',
@@ -74,8 +71,6 @@ export default {
       'Clears device preferences (language, theme color, default group, and country code). Your contacts and tags will not be deleted.',
     resetButton: 'Reset App Settings',
     resetSuccess: 'App preferences have been reset to defaults.',
-    installUnavailableHint:
-      'If the Install button is not available, use your browser menu (e.g. "Install app" or "Add to Home Screen").',
     dangerZoneTitle: 'Delete All Local Data (Privacy Wipe)',
     dangerZoneDescription:
       'Permanently deletes all contacts and tags from this device.',
@@ -131,9 +126,6 @@ export default {
     addPhoneButton: 'Add Phone',
     noPhonesHint: 'No phone numbers added yet.',
     countryCodeLabel: 'Country Code',
-    customCountryCodeOption: 'Other (custom...)',
-    customCountryCodeLabel: 'Custom code',
-    customCountryCodePlaceholder: 'e.g., 886',
     phoneNumberLabel: 'Phone Number',
     phoneNumberPlaceholder: 'e.g., 7723 4567',
     entryLabel: 'Label',
@@ -271,7 +263,7 @@ export default {
       'Import complete: added {added} and updated {updated} contact(s), synced {tags} new tag(s).',
     csvCardTitle: 'CSV Export (.csv)',
     csvCardHint:
-      'Export a spreadsheet with its own scope and selectable columns. CSV is export-only.',
+      'Export a spreadsheet with its own scope and selectable columns. CSV is export-only, can be used for spreadsheet creation.',
     csvScopeLabel: 'CSV Export Scope',
     csvExportSummary: '{contacts} contact(s) ready for CSV export.',
     csvColumnsLabel: 'CSV Columns',
@@ -327,9 +319,9 @@ export default {
   pwa: {
     install: {
       title: 'Install App',
-      message: 'Install Emergency Contact App for faster access and offline use.',
+      message: 'Install Emergency Contact App for offline use.',
       iosTitle: 'Add to Home Screen',
-      iosMessage: 'Install this app on your iPhone/iPad for quick offline access.',
+      iosMessage: 'Install this app on your iPhone/iPad for offline access.',
       install: 'Install',
       howToInstall: 'How to install',
       showSteps: 'Show Steps',
