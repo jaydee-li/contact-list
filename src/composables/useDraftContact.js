@@ -77,6 +77,7 @@ export function createEmptyContactForm() {
     firstName: '',
     middleName: '',
     lastName: '',
+    dateOfBirth: '',
     phones: [],
     emails: [],
     address: '',

@@ -16,6 +16,7 @@ const sampleContacts = [
     firstName: 'Maria',
     middleName: '',
     lastName: 'Soares',
+    dateOfBirth: '1985-03-10',
     phones: [{ id: 'p1', label: 'Mobile', countryCode: '670', number: '7723 4567' }],
     emails: [{ id: 'e1', label: 'Personal', address: 'maria@example.com' }],
     address: 'Bidau, Dili',
@@ -32,6 +33,7 @@ const sampleContacts = [
     firstName: 'Joao',
     middleName: '',
     lastName: 'Martins',
+    dateOfBirth: '',
     phones: [],
     emails: [],
     address: 'Comoro',
@@ -106,12 +108,13 @@ describe('jsonTransferService', () => {
             updatedAt: '01950000-0000-7000-8000-000000000099',
             tags: ['MEDICAL', ' bidau '],
           },
-          // Modified address & medicalNotes
+          // Modified address, medicalNotes & dateOfBirth
           {
             ...sampleContacts[1],
             updatedAt: '01950000-0000-7000-8000-000000000100',
             address: 'Comoro West',
             medicalNotes: 'Diabetes',
+            dateOfBirth: '1992-01-15',
           },
           // Brand new contact
           {
@@ -131,8 +134,13 @@ describe('jsonTransferService', () => {
 
     const conflict = analysis.modifiedContacts[0]
     expect(conflict.newerSide).toBe('incoming-newer')
-    expect(conflict.diffs.map((d) => d.fieldKey)).toEqual(['address', 'medicalNotes'])
-    expect(conflict.diffs[0]).toEqual({
+    expect(conflict.diffs.map((d) => d.fieldKey)).toEqual(['dateOfBirth', 'address', 'medicalNotes'])
+    expect(conflict.diffs.find((d) => d.fieldKey === 'dateOfBirth')).toEqual({
+      fieldKey: 'dateOfBirth',
+      existingValue: '',
+      incomingValue: '1992-01-15',
+    })
+    expect(conflict.diffs.find((d) => d.fieldKey === 'address')).toEqual({
       fieldKey: 'address',
       existingValue: 'Comoro',
       incomingValue: 'Comoro West',

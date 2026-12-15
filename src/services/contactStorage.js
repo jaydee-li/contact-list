@@ -88,6 +88,7 @@ export function normalizeContactRecord(contact) {
     firstName: String(contact?.firstName ?? ''),
     middleName: String(contact?.middleName ?? ''),
     lastName: String(contact?.lastName ?? ''),
+    dateOfBirth: String(contact?.dateOfBirth ?? ''),
     phones: Array.isArray(contact?.phones) ? contact.phones.map(clonePhoneEntry) : [],
     emails: Array.isArray(contact?.emails) ? contact.emails.map(cloneEmailEntry) : [],
     address: String(contact?.address ?? ''),

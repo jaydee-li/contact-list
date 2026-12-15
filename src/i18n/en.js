@@ -117,6 +117,8 @@ export default {
     middleNamePlaceholder: 'Optional',
     lastNameLabel: 'Last Name',
     lastNamePlaceholder: 'Optional',
+    dateOfBirthLabel: 'Date of Birth',
+    dateOfBirthHint: 'Optional.',
     tagsTitle: 'Tags & Groups',
     tagsHint:
       'Assign official tags from your directory. Need a new tag? Create it in the Tags tab — your draft is kept automatically.',
@@ -213,6 +215,8 @@ export default {
     deleteButton: 'Delete',
     deleteConfirmPrompt: 'Delete "{name}" permanently from this device?',
     deleteConfirmButton: 'Yes, Delete',
+    personalDetailsTitle: 'Personal Details',
+    dateOfBirthLabel: 'Date of Birth',
     directContactTitle: 'Direct Contact',
     locationTitle: 'Location & GPS',
     openMapHint: 'Open in Maps',
@@ -276,6 +280,7 @@ export default {
     csvFields: {
       displayName: 'Display Name',
       fullName: 'Full Name',
+      dateOfBirth: 'Date of Birth',
       phones: 'Phone Numbers',
       emails: 'Email Addresses',
       tags: 'Groups / Tags',
@@ -306,6 +311,7 @@ export default {
       firstName: 'First Name',
       middleName: 'Middle Name',
       lastName: 'Last Name',
+      dateOfBirth: 'Date of Birth',
       phones: 'Phone Numbers',
       emails: 'Email Addresses',
       address: 'Address',

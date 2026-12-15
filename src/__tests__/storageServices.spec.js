@@ -84,6 +84,7 @@ describe('contactStorage & tagStorage services', () => {
       id: '018f0000-0000-7000-8000-000000000001',
       updatedAt: '018f0000-0000-7000-8000-000000000001',
       displayName: 'Maria Soares',
+      dateOfBirth: '1984-07-12',
       tags: ['  Bidau ', 'bidau', 'Medical'],
       phones: [{ id: 'p1', label: 'Mobile', countryCode: '670', number: '77234567' }],
     })
@@ -91,6 +92,7 @@ describe('contactStorage & tagStorage services', () => {
     let all = await getAllContacts()
     expect(all).toHaveLength(1)
     expect(all[0].tags).toEqual(['bidau', 'medical'])
+    expect(all[0].dateOfBirth).toBe('1984-07-12')
 
     await saveContactsBulk([
       {
@@ -99,7 +101,10 @@ describe('contactStorage & tagStorage services', () => {
         displayName: 'Joao Martins',
       },
     ])
-    expect(await getAllContacts()).toHaveLength(2)
+    const afterBulk = await getAllContacts()
+    expect(afterBulk).toHaveLength(2)
+    // Missing dateOfBirth normalizes to empty string for backward compatibility
+    expect(afterBulk.find((c) => c.id === '018f0000-0000-7000-8000-000000000002').dateOfBirth).toBe('')
 
     await deleteContact('018f0000-0000-7000-8000-000000000001')
     all = await getAllContacts()

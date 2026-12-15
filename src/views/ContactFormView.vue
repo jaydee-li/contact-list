@@ -59,6 +59,7 @@ const isHydrating = ref(true)
 
 const parsedGps = computed(() => parseGpsCoordinates(form.value.gpsCoordinates))
 const hasRawGpsText = computed(() => Boolean(form.value.gpsCoordinates.trim()))
+const todayIso = new Date().toISOString().slice(0, 10)
 
 /**
  * Loads tags/contacts as needed and initializes form state from session draft or stored contact.
@@ -256,6 +257,7 @@ function buildSavePayload(raw) {
     firstName: String(raw.firstName ?? '').trim(),
     middleName: String(raw.middleName ?? '').trim(),
     lastName: String(raw.lastName ?? '').trim(),
+    dateOfBirth: String(raw.dateOfBirth ?? '').trim(),
     phones: cleanPhones(raw.phones),
     emails: cleanEmails,
     address: String(raw.address ?? '').trim(),
@@ -439,6 +441,20 @@ onMounted(() => {
               :placeholder="t('contactForm.lastNamePlaceholder')"
             />
           </div>
+        </div>
+
+        <div class="field-group">
+          <label for="contact-date-of-birth" class="field-label">
+            {{ t('contactForm.dateOfBirthLabel') }}
+          </label>
+          <input
+            id="contact-date-of-birth"
+            v-model="form.dateOfBirth"
+            type="date"
+            class="input"
+            :max="todayIso"
+          />
+          <p class="field-hint">{{ t('contactForm.dateOfBirthHint') }}</p>
         </div>
       </section>
 

@@ -16,6 +16,7 @@ const sampleContact = {
   firstName: 'Maria',
   middleName: 'da',
   lastName: 'Soares',
+  dateOfBirth: '1985-03-10',
   phones: [
     { id: 'p1', label: 'Mobile', countryCode: '670', number: '7723 4567' },
     { id: 'p2', label: 'Home', countryCode: '670', number: '3334455' },
@@ -68,6 +69,7 @@ describe('csvExportService', () => {
   it('resolves CSV field values with readable formatting and safe fallbacks', () => {
     expect(getContactCsvValue(sampleContact, 'displayName')).toBe('Maria Soares')
     expect(getContactCsvValue(sampleContact, 'fullName')).toBe('Maria da Soares')
+    expect(getContactCsvValue(sampleContact, 'dateOfBirth')).toBe('1985-03-10')
     expect(getContactCsvValue(sampleContact, 'address')).toBe('Bidau, Dili')
     expect(getContactCsvValue(sampleContact, 'gpsCoordinates')).toBe('-8.556856, 125.560314')
     expect(getContactCsvValue(sampleContact, 'medicalNotes')).toBe('Penicillin allergy')
@@ -106,6 +108,7 @@ describe('csvExportService', () => {
     const headerLabelByKey = {
       displayName: 'Display Name',
       fullName: 'Full Name',
+      dateOfBirth: 'Date of Birth',
       phones: 'Phones',
       emails: 'Emails',
       tags: 'Tags',
@@ -132,17 +135,18 @@ describe('csvExportService', () => {
     // Pass keys out of order; output should follow canonical CSV_EXPORT_FIELDS order
     const csv = buildContactsCsv({
       contacts: [contactWithSpecialChars],
-      selectedFieldKeys: ['additionalNotes', 'displayName', 'address'],
+      selectedFieldKeys: ['additionalNotes', 'dateOfBirth', 'displayName', 'address'],
       headerLabelByKey,
       locale: 'en',
     })
 
     expect(csv.startsWith('\uFEFF')).toBe(true)
     const lines = csv.replace(/^\uFEFF/, '').split('\r\n')
-    expect(lines[0]).toBe('Display Name,Address,Additional Notes')
+    expect(lines[0]).toBe('Display Name,Date of Birth,Address,Additional Notes')
 
     // RFC 4180: comma + quotes escaped, newline quoted
     expect(lines[1]).toContain('"Maria, ""Mae"" Soares"')
+    expect(lines[1]).toContain('1985-03-10')
     expect(lines[1]).toContain('Bidau, Dili')
     expect(lines[1]).toContain('"Line 1\nLine 2"')
 

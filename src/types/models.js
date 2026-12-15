@@ -38,6 +38,7 @@ export const CONTACT_SCHEMA_VERSION = 1
  * @property {string} firstName - Optional given name
  * @property {string} middleName - Optional middle name(s)
  * @property {string} lastName - Optional family/last name
+ * @property {string} dateOfBirth - Optional date of birth in ISO format (YYYY-MM-DD), or empty string
  * @property {PhoneEntry[]} phones - Primary and secondary phone numbers
  * @property {EmailEntry[]} emails - Email addresses
  * @property {string} address - Multi-line residential address

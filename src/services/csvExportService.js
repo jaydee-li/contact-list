@@ -17,6 +17,7 @@ import { extractUuidV7Timestamp } from '../utils/uuid.js'
 export const CSV_EXPORT_FIELDS = Object.freeze([
   { key: 'displayName', labelKey: 'transfer.csvFields.displayName' },
   { key: 'fullName', labelKey: 'transfer.csvFields.fullName' },
+  { key: 'dateOfBirth', labelKey: 'transfer.csvFields.dateOfBirth' },
   { key: 'phones', labelKey: 'transfer.csvFields.phones' },
   { key: 'emails', labelKey: 'transfer.csvFields.emails' },
   { key: 'tags', labelKey: 'transfer.csvFields.tags' },
@@ -194,6 +195,8 @@ export function getContactCsvValue(contact, fieldKey, locale = 'en') {
       return String(contact.displayName ?? '')
     case 'fullName':
       return formatFullName(contact)
+    case 'dateOfBirth':
+      return String(contact.dateOfBirth ?? '')
     case 'phones':
       return formatPhonesForCsv(contact.phones)
     case 'emails':

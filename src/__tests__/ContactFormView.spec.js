@@ -113,6 +113,7 @@ describe('ContactFormView', () => {
         firstName: 'Maria',
         middleName: 'B.',
         lastName: 'Soares',
+        dateOfBirth: '1985-03-10',
         phones: [
           {
             id: '018f0000-0000-7000-8000-000000000101',
@@ -173,6 +174,7 @@ describe('ContactFormView', () => {
     await wrapper.find('#contact-first-name').setValue('Ana')
     await wrapper.find('#contact-middle-name').setValue('M.')
     await wrapper.find('#contact-last-name').setValue('Costa')
+    await wrapper.find('#contact-date-of-birth').setValue('1990-05-20')
 
     // Add a phone (should pre-select default country code 64)
     const addPhoneBtn = wrapper
@@ -218,6 +220,7 @@ describe('ContactFormView', () => {
     expect(saved).toBeDefined()
     expect(saved.id).toBeTruthy()
     expect(saved.updatedAt).toBeTruthy()
+    expect(saved.dateOfBirth).toBe('1990-05-20')
     expect(saved.phones).toHaveLength(1)
     expect(saved.phones[0].countryCode).toBe('64')
     expect(saved.phones[0].number).toBe('021 123 456')
@@ -265,6 +268,7 @@ describe('ContactFormView', () => {
 
     expect(wrapper.find('#contact-form-view-title').text()).toBe('Edit Contact')
     expect(wrapper.find('#contact-display-name').element.value).toBe('Maria Soares')
+    expect(wrapper.find('#contact-date-of-birth').element.value).toBe('1985-03-10')
 
     // Online: Pick on Map button is visible
     const pickMapBtn = wrapper.findAll('button').find((b) => b.text() === 'Pick on Map')
@@ -280,11 +284,13 @@ describe('ContactFormView', () => {
     expect(wrapper.find('#contact-gps').element.value).toBe('-8.556856, 125.560314')
 
     await wrapper.find('#contact-display-name').setValue('Maria Soares Updated')
+    await wrapper.find('#contact-date-of-birth').setValue('1986-11-02')
     await wrapper.find('form.contact-form').trigger('submit')
     await flushPromises()
 
     const updated = mockDb.contacts.find((c) => c.id === contactId)
     expect(updated.displayName).toBe('Maria Soares Updated')
+    expect(updated.dateOfBirth).toBe('1986-11-02')
     expect(updated.updatedAt).not.toBe('018f0000-0000-7000-8000-000000000010')
     expect(router.currentRoute.value.name).toBe('home')
   })

@@ -31,6 +31,38 @@ const isDeleting = ref(false)
 
 const legalName = computed(() => formatLegalName(props.contact))
 
+/**
+ * Formats an ISO date-of-birth string (YYYY-MM-DD) for human-readable display.
+ * Returns '' for missing/invalid values.
+ * @param {unknown} raw
+ * @returns {string}
+ */
+function formatDateOfBirth(raw) {
+  const value = String(raw ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return ''
+  const [year, month, day] = value.split('-').map(Number)
+  const date = new Date(year, month - 1, day)
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return ''
+  }
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    }).format(date)
+  } catch {
+    return value
+  }
+}
+
+const dateOfBirthDisplay = computed(() => formatDateOfBirth(props.contact?.dateOfBirth))
+
 const normalizedTags = computed(() => {
   if (!Array.isArray(props.contact?.tags)) return []
   return [...new Set(props.contact.tags.map(normalizeTagKey).filter(Boolean))]
@@ -100,7 +132,8 @@ const emergencyContacts = computed(() => {
 
 const hasAnyExtraDetails = computed(() =>
   Boolean(
-    validPhones.value.length > 0 ||
+    dateOfBirthDisplay.value ||
+      validPhones.value.length > 0 ||
       validEmails.value.length > 0 ||
       trimmedAddress.value ||
       gpsHref.value ||
@@ -214,6 +247,23 @@ onBeforeUnmount(() => {
         <p v-if="!hasAnyExtraDetails" class="field-hint">
           {{ t('contactDetail.noExtraDetails') }}
         </p>
+
+        <!-- Personal Details -->
+        <section
+          v-if="dateOfBirthDisplay"
+          class="detail-section"
+          aria-labelledby="detail-personal-title"
+        >
+          <h3 id="detail-personal-title" class="detail-section__title">
+            {{ t('contactDetail.personalDetailsTitle') }}
+          </h3>
+          <div class="detail-row">
+            <div>
+              <div class="detail-row__label">{{ t('contactDetail.dateOfBirthLabel') }}</div>
+              <div class="detail-row__value">{{ dateOfBirthDisplay }}</div>
+            </div>
+          </div>
+        </section>
 
         <!-- 2. Direct Contact (Phones & Emails) -->
         <section

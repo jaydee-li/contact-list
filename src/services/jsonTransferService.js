@@ -16,7 +16,7 @@ import { compareUuidV7, extractUuidV7Timestamp, generateUuidV7 } from '../utils/
 
 /**
  * @typedef {Object} ContactFieldDiff
- * @property {'displayName' | 'firstName' | 'middleName' | 'lastName' | 'phones' | 'emails' | 'address' | 'gpsCoordinates' | 'medicalNotes' | 'additionalNotes' | 'tags' | 'emergencyContacts'} fieldKey
+ * @property {'displayName' | 'firstName' | 'middleName' | 'lastName' | 'dateOfBirth' | 'phones' | 'emails' | 'address' | 'gpsCoordinates' | 'medicalNotes' | 'additionalNotes' | 'tags' | 'emergencyContacts'} fieldKey
  * @property {string} existingValue
  * @property {string} incomingValue
  */
@@ -242,6 +242,7 @@ function canonicalizeForDiff(contact) {
     firstName: String(contact.firstName ?? '').trim(),
     middleName: String(contact.middleName ?? '').trim(),
     lastName: String(contact.lastName ?? '').trim(),
+    dateOfBirth: String(contact.dateOfBirth ?? '').trim(),
     phones: cleanPhones(contact.phones),
     emails: cleanEmails(contact.emails),
     address: String(contact.address ?? '').trim(),
@@ -320,6 +321,7 @@ export function computeContactDiffs(existing, incoming) {
     'firstName',
     'middleName',
     'lastName',
+    'dateOfBirth',
     'address',
     'gpsCoordinates',
     'medicalNotes',

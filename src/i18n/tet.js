@@ -122,6 +122,8 @@ export default {
     middleNamePlaceholder: 'Opsionál',
     lastNameLabel: 'Apelidu',
     lastNamePlaceholder: 'Opsionál',
+    dateOfBirthLabel: 'Data Moris',
+    dateOfBirthHint: 'Opsionál.',
     tagsTitle: 'Grupu no Grupu sira',
     tagsHint:
       'Hili Grupu ofisiál husi ita-nia lista. Presiza Grupu foun? Kria iha parte Grupu — ita-nia informasaun neʼebé ita ketik hela sei rai nafatin.',
@@ -222,6 +224,8 @@ export default {
     deleteButton: 'Apaga',
     deleteConfirmPrompt: 'Apaga permanente "{name}" husi aplikasaun ne’e?',
     deleteConfirmButton: 'Sin, Apaga',
+    personalDetailsTitle: 'Detallu Pesoál',
+    dateOfBirthLabel: 'Data Moris',
     directContactTitle: 'Kontaktu Diretu',
     locationTitle: 'Hela Fatin no GPS',
     openMapHint: 'Loke iha Mapa',
@@ -285,6 +289,7 @@ export default {
     csvFields: {
       displayName: 'Naran Bolu',
       fullName: 'Naran Kompletu',
+      dateOfBirth: 'Data Moris',
       phones: 'Numeru Telefone',
       emails: 'Email',
       tags: 'Grupu sira',
@@ -315,6 +320,7 @@ export default {
       firstName: 'Naran Primeiru',
       middleName: 'Naran Klaran',
       lastName: 'Apelidu',
+      dateOfBirth: 'Data Moris',
       phones: 'Numeru Telefone',
       emails: 'Email',
       address: 'Hela Fatin',
