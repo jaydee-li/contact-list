@@ -64,6 +64,23 @@ const todayIso = new Date().toISOString().slice(0, 10)
 /**
  * Loads tags/contacts as needed and initializes form state from session draft or stored contact.
  */
+/**
+ * Ensures phone/email/emergency sections always show at least one entry in the UI.
+ * Blank rows are filtered out by `buildSavePayload()` on save.
+ * @param {Contact} target
+ */
+function ensureMinimumEntries(target) {
+  if (!Array.isArray(target.phones) || target.phones.length === 0) {
+    target.phones = [createEmptyPhoneEntry(defaultCountryCode.value)]
+  }
+  if (!Array.isArray(target.emails) || target.emails.length === 0) {
+    target.emails = [createEmptyEmailEntry()]
+  }
+  if (!Array.isArray(target.emergencyContacts) || target.emergencyContacts.length === 0) {
+    target.emergencyContacts = [createEmptyEmergencyContact(defaultCountryCode.value)]
+  }
+}
+
 async function initFormState() {
   isHydrating.value = true
   displayNameError.value = ''
@@ -86,8 +103,9 @@ async function initFormState() {
         form.value = draft.formData
         draftRestored.value = true
       } else {
-        form.value = createEmptyContactForm()
+        form.value = createEmptyContactForm(defaultCountryCode.value)
       }
+      ensureMinimumEntries(form.value)
       return
     }
 
@@ -105,8 +123,9 @@ async function initFormState() {
       form.value = normalizeContactRecord(structuredClone(toRaw(existing)))
     } else {
       contactNotFound.value = true
-      form.value = createEmptyContactForm()
+      form.value = createEmptyContactForm(defaultCountryCode.value)
     }
+    ensureMinimumEntries(form.value)
   } finally {
     await nextTick()
     isHydrating.value = false
@@ -121,11 +140,14 @@ function addPhone() {
 }
 
 /**
- * Removes a primary phone entry at `index`.
+ * Removes a primary phone entry at `index`. Keeps at least one empty row visible.
  * @param {number} index
  */
 function removePhone(index) {
   form.value.phones.splice(index, 1)
+  if (form.value.phones.length === 0) {
+    form.value.phones.push(createEmptyPhoneEntry(defaultCountryCode.value))
+  }
 }
 
 /**
@@ -136,11 +158,14 @@ function addEmail() {
 }
 
 /**
- * Removes a primary email entry at `index`.
+ * Removes a primary email entry at `index`. Keeps at least one empty row visible.
  * @param {number} index
  */
 function removeEmail(index) {
   form.value.emails.splice(index, 1)
+  if (form.value.emails.length === 0) {
+    form.value.emails.push(createEmptyEmailEntry())
+  }
 }
 
 /**
@@ -175,11 +200,14 @@ function addEmergencyContact() {
 }
 
 /**
- * Removes an emergency contact card at `index`.
+ * Removes an emergency contact card at `index`. Keeps at least one empty card visible.
  * @param {number} index
  */
 function removeEmergencyContact(index) {
   form.value.emergencyContacts.splice(index, 1)
+  if (form.value.emergencyContacts.length === 0) {
+    form.value.emergencyContacts.push(createEmptyEmergencyContact(defaultCountryCode.value))
+  }
 }
 
 /**
@@ -193,7 +221,7 @@ function addEmergencyPhone(ecIndex) {
 }
 
 /**
- * Removes a phone row inside a specific emergency contact.
+ * Removes a phone row inside a specific emergency contact. Keeps at least one empty row visible.
  * @param {number} ecIndex
  * @param {number} phoneIndex
  */
@@ -201,6 +229,9 @@ function removeEmergencyPhone(ecIndex, phoneIndex) {
   const target = form.value.emergencyContacts[ecIndex]
   if (!target) return
   target.phones.splice(phoneIndex, 1)
+  if (target.phones.length === 0) {
+    target.phones.push(createEmptyPhoneEntry(defaultCountryCode.value))
+  }
 }
 
 /**
@@ -321,7 +352,7 @@ async function handleClearOrCancel() {
   }
 
   isHydrating.value = true
-  form.value = createEmptyContactForm()
+  form.value = createEmptyContactForm(defaultCountryCode.value)
   await nextTick()
   isHydrating.value = false
 }
@@ -464,16 +495,9 @@ onMounted(() => {
           <h2 id="form-phones-title" class="form-section__title">
             {{ t('contactForm.phonesTitle') }}
           </h2>
-          <button type="button" class="btn btn-secondary btn-sm" @click="addPhone">
-            + {{ t('contactForm.addPhoneButton') }}
-          </button>
         </div>
 
-        <p v-if="form.phones.length === 0" class="field-hint">
-          {{ t('contactForm.noPhonesHint') }}
-        </p>
-
-        <div v-else class="repeater-list">
+        <div class="repeater-list">
           <div v-for="(phone, index) in form.phones" :key="phone.id" class="repeater-item">
             <PhoneEntryRow
               v-model:country-code="phone.countryCode"
@@ -485,6 +509,10 @@ onMounted(() => {
             />
           </div>
         </div>
+
+        <button type="button" class="btn btn-secondary btn-sm repeater-add-btn" @click="addPhone">
+          + {{ t('contactForm.addAnotherPhoneButton') }}
+        </button>
       </section>
 
       <!-- 3. Email Addresses -->
@@ -493,16 +521,9 @@ onMounted(() => {
           <h2 id="form-emails-title" class="form-section__title">
             {{ t('contactForm.emailsTitle') }}
           </h2>
-          <button type="button" class="btn btn-secondary btn-sm" @click="addEmail">
-            + {{ t('contactForm.addEmailButton') }}
-          </button>
         </div>
 
-        <p v-if="form.emails.length === 0" class="field-hint">
-          {{ t('contactForm.noEmailsHint') }}
-        </p>
-
-        <div v-else class="repeater-list">
+        <div class="repeater-list">
           <div v-for="(email, index) in form.emails" :key="email.id" class="repeater-item">
             <div class="email-input-row">
               <div class="field-group">
@@ -541,6 +562,10 @@ onMounted(() => {
             </div>
           </div>
         </div>
+
+        <button type="button" class="btn btn-secondary btn-sm repeater-add-btn" @click="addEmail">
+          + {{ t('contactForm.addAnotherEmailButton') }}
+        </button>
       </section>
 
       <!-- 4. Official Tags Assignment -->
@@ -666,16 +691,9 @@ onMounted(() => {
           <h2 id="form-emergency-title" class="form-section__title">
             {{ t('contactForm.emergencyTitle') }}
           </h2>
-          <button type="button" class="btn btn-secondary btn-sm" @click="addEmergencyContact">
-            + {{ t('contactForm.addEmergencyButton') }}
-          </button>
         </div>
 
-        <p v-if="form.emergencyContacts.length === 0" class="field-hint">
-          {{ t('contactForm.noEmergencyHint') }}
-        </p>
-
-        <div v-else class="repeater-list">
+        <div class="repeater-list">
           <div
             v-for="(ec, ecIndex) in form.emergencyContacts"
             :key="ec.id"
@@ -736,13 +754,6 @@ onMounted(() => {
             <div class="emergency-phones-block">
               <div class="form-section__header">
                 <span class="field-label">{{ t('contactForm.emergencyPhonesLabel') }}</span>
-                <button
-                  type="button"
-                  class="btn btn-secondary btn-sm"
-                  @click="addEmergencyPhone(ecIndex)"
-                >
-                  + {{ t('contactForm.addPhoneButton') }}
-                </button>
               </div>
 
               <PhoneEntryRow
@@ -755,9 +766,21 @@ onMounted(() => {
                 :default-country-code="defaultCountryCode"
                 @remove="removeEmergencyPhone(ecIndex, phoneIndex)"
               />
+
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm repeater-add-btn"
+                @click="addEmergencyPhone(ecIndex)"
+              >
+                + {{ t('contactForm.addAnotherPhoneButton') }}
+              </button>
             </div>
           </div>
         </div>
+
+        <button type="button" class="btn btn-secondary btn-sm repeater-add-btn" @click="addEmergencyContact">
+          + {{ t('contactForm.addAnotherEmergencyButton') }}
+        </button>
       </section>
 
       <!-- Footer Actions -->

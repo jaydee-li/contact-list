@@ -66,10 +66,12 @@ export function createEmptyEmergencyContact(
 }
 
 /**
- * Creates a blank normalized Contact form object.
+ * Creates a blank normalized Contact form object seeded with one starter entry
+ * for phones, emails, and emergency contacts (so the form shows inputs by default).
+ * @param {string} [defaultCountryCode=DEFAULT_SETTINGS.defaultCountryCode]
  * @returns {Contact}
  */
-export function createEmptyContactForm() {
+export function createEmptyContactForm(defaultCountryCode = DEFAULT_SETTINGS.defaultCountryCode) {
   return normalizeContactRecord({
     id: '',
     updatedAt: '',
@@ -78,14 +80,14 @@ export function createEmptyContactForm() {
     middleName: '',
     lastName: '',
     dateOfBirth: '',
-    phones: [],
-    emails: [],
+    phones: [createEmptyPhoneEntry(defaultCountryCode)],
+    emails: [createEmptyEmailEntry()],
     address: '',
     gpsCoordinates: '',
     medicalNotes: '',
     additionalNotes: '',
     tags: [],
-    emergencyContacts: [],
+    emergencyContacts: [createEmptyEmergencyContact(defaultCountryCode)],
   })
 }
 
