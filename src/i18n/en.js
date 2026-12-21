@@ -12,6 +12,7 @@ export default {
     confirm: 'Confirm',
     save: 'Save',
     delete: 'Delete',
+    backToTop: 'Back to top',
   },
   nav: {
     ariaLabel: 'Primary navigation',

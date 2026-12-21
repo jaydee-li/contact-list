@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import ContactDetailModal from '../components/ContactDetailModal.vue'
 import ContactQuickCard from '../components/ContactQuickCard.vue'
+import ScrollToTopButton from '../components/ScrollToTopButton.vue'
 import { useI18n } from '../composables/useI18n.js'
 import { loadSettings } from '../services/settingsStorage.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
@@ -258,5 +259,7 @@ onMounted(async () => {
       @close="uiStore.closeContactDetail()"
       @edit="handleEditContact"
     />
+
+    <ScrollToTopButton />
   </section>
 </template>

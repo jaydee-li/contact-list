@@ -12,6 +12,7 @@ export default {
     confirm: 'Konfirma',
     save: 'Save',
     delete: 'Apaga',
+    backToTop: 'Fila ba leten',
   },
   nav: {
     ariaLabel: 'Navegasaun prinsipal',
