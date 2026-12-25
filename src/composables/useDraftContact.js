@@ -58,6 +58,7 @@ export function createEmptyEmergencyContact(
 ) {
   return {
     id: generateUuidV7(),
+    linkedContactId: '',
     name: '',
     relationship: '',
     email: '',

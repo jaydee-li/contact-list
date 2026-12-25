@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
+import { buildContactsById } from '../utils/emergencyContactResolver.js'
 import {
   CSV_EXPORT_FIELDS,
   DEFAULT_CSV_FIELD_KEYS,
@@ -102,6 +103,121 @@ describe('csvExportService', () => {
     expect(getContactCsvValue({ ...sampleContact, emails: null }, 'emails')).toBe('')
     expect(getContactCsvValue({ ...sampleContact, tags: null }, 'tags')).toBe('')
     expect(getContactCsvValue({ ...sampleContact, emergencyContacts: [] }, 'emergencyContacts')).toBe('')
+  })
+
+  it('resolves linked emergency contacts for CSV using current source details with snapshot fallback', () => {
+    const sourceContact = {
+      id: 'source-1',
+      updatedAt: '018f0000-0000-7000-8000-000000000010',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      phones: [{ id: 'ps1', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'es1', label: 'Work', address: 'ana.new@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    }
+    const targetContact = {
+      ...sampleContact,
+      id: 'target-1',
+      emergencyContacts: [
+        {
+          id: 'ec-linked',
+          linkedContactId: 'source-1',
+          name: 'Stale Snapshot',
+          relationship: 'Sister',
+          email: 'stale@example.com',
+          phones: [{ id: 'ep-old', label: 'Old', countryCode: '670', number: '79990000' }],
+        },
+        {
+          id: 'ec-missing',
+          linkedContactId: 'missing-source',
+          name: 'Fallback Person',
+          relationship: 'Friend',
+          email: 'fallback@example.com',
+          phones: [{ id: 'ep-fallback', label: 'Mobile', countryCode: '670', number: '73334444' }],
+        },
+      ],
+    }
+
+    const contactsById = new Map([
+      [sourceContact.id, sourceContact],
+      [targetContact.id, targetContact],
+    ])
+
+    const emergency = getContactCsvValue(targetContact, 'emergencyContacts', 'en', contactsById)
+    expect(emergency).toContain('Ana Source (Sister)')
+    expect(emergency).toContain('ana.new@example.com')
+    expect(emergency).toContain('70001111')
+    expect(emergency).not.toContain('Stale Snapshot')
+    expect(emergency).not.toContain('stale@example.com')
+    expect(emergency).not.toContain('79990000')
+
+    // Missing linked source falls back to snapshot.
+    expect(emergency).toContain('Fallback Person (Friend)')
+    expect(emergency).toContain('fallback@example.com')
+    expect(emergency).toContain('73334444')
+  })
+
+  it('builds localized CSV with resolved linked emergency contacts using contactsById', () => {
+    const sourceContact = {
+      id: 'source-1',
+      updatedAt: '018f0000-0000-7000-8000-000000000010',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      phones: [{ id: 'ps1', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'es1', label: 'Work', address: 'ana.new@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    }
+    const targetContact = {
+      ...sampleContact,
+      id: 'target-1',
+      emergencyContacts: [
+        {
+          id: 'ec-linked',
+          linkedContactId: 'source-1',
+          name: 'Stale Snapshot',
+          relationship: 'Sister',
+          email: 'stale@example.com',
+          phones: [{ id: 'ep-old', label: 'Old', countryCode: '670', number: '79990000' }],
+        },
+      ],
+    }
+
+    const contactsById = buildContactsById([sourceContact, targetContact])
+    const headerLabelByKey = {
+      displayName: 'Naran Bolu',
+      emergencyContacts: 'Kontaktu Emerjénsia',
+    }
+
+    const csv = buildContactsCsv({
+      contacts: [targetContact],
+      selectedFieldKeys: ['displayName', 'emergencyContacts'],
+      headerLabelByKey,
+      locale: 'tet',
+      contactsById,
+    })
+
+    expect(csv.startsWith('\uFEFF')).toBe(true)
+    const lines = csv.replace(/^\uFEFF/, '').split('\r\n')
+    expect(lines[0]).toBe('Naran Bolu,Kontaktu Emerjénsia')
+    expect(lines[1]).toBe('Maria Soares,Ana Source (Sister) | ana.new@example.com | Mobile: +670 70001111')
+    expect(lines[1]).toContain('ana.new@example.com')
+    expect(lines[1]).toContain('70001111')
+    expect(lines[1]).not.toContain('Stale Snapshot')
+    expect(lines[1]).not.toContain('79990000')
   })
 
   it('builds UTF-8 BOM CSV with selected columns in canonical order and RFC 4180 escaping', () => {

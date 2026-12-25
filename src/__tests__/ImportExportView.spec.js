@@ -12,6 +12,16 @@ vi.mock('../services/contactStorage.js', async (importOriginal) => {
   return {
     ...actual,
     getAllContacts: vi.fn(async () => structuredClone(mockDb.contacts)),
+    saveContact: vi.fn(async (contact) => {
+      const normalized = actual.normalizeContactRecord(contact)
+      const idx = mockDb.contacts.findIndex((c) => c.id === normalized.id)
+      if (idx === -1) mockDb.contacts.push(structuredClone(normalized))
+      else mockDb.contacts[idx] = structuredClone(normalized)
+      return structuredClone(normalized)
+    }),
+    deleteContact: vi.fn(async (id) => {
+      mockDb.contacts = mockDb.contacts.filter((c) => c.id !== id)
+    }),
     saveContactsBulk: vi.fn(async (contacts) => {
       const byId = new Map(mockDb.contacts.map((c) => [c.id, c]))
       for (const item of contacts) {

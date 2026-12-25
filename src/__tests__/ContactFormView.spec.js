@@ -51,6 +51,24 @@ vi.mock('../services/contactStorage.js', async (importOriginal) => {
       }
       return structuredClone(normalized)
     }),
+    saveContactsBulk: vi.fn(async (contacts) =>
+      Promise.all(
+        contacts.map(async (contact) => {
+          if (mockDb.failNextSave) {
+            mockDb.failNextSave = false
+            throw new Error('IndexedDB write failed')
+          }
+          const normalized = actual.normalizeContactRecord(contact)
+          const idx = mockDb.contacts.findIndex((c) => c.id === normalized.id)
+          if (idx === -1) mockDb.contacts.push(structuredClone(normalized))
+          else mockDb.contacts[idx] = structuredClone(normalized)
+          return structuredClone(normalized)
+        }),
+      ),
+    ),
+    deleteContact: vi.fn(async (id) => {
+      mockDb.contacts = mockDb.contacts.filter((c) => c.id !== id)
+    }),
   }
 })
 
@@ -176,20 +194,12 @@ describe('ContactFormView', () => {
     await wrapper.find('#contact-last-name').setValue('Costa')
     await wrapper.find('#contact-date-of-birth').setValue('1990-05-20')
 
-    // Add a phone (should pre-select default country code 64)
-    const addPhoneBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Add Phone'))
-    await addPhoneBtn.trigger('click')
+    // Starter phone/email/emergency rows are shown by default (should pre-select default country code 64)
     const phoneInputs = wrapper.findAll('input[type="tel"]')
+    expect(phoneInputs).toHaveLength(2) // 1 primary + 1 emergency
     expect(wrapper.find('select').element.value).toBe('64')
     await phoneInputs[0].setValue('021 123 456')
 
-    // Add an email
-    const addEmailBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Add Email'))
-    await addEmailBtn.trigger('click')
     await wrapper.find('input[type="email"]').setValue('ana@example.com')
 
     // Toggle official tag
@@ -202,11 +212,7 @@ describe('ContactFormView', () => {
     await wrapper.find('#contact-medical-notes').setValue('Asthma inhaler')
     await wrapper.find('#contact-additional-notes').setValue('Available mornings')
 
-    // Add emergency contact
-    const addEmergencyBtn = wrapper
-      .findAll('button')
-      .find((b) => b.text().includes('Add Emergency Contact'))
-    await addEmergencyBtn.trigger('click')
+    // Fill starter emergency contact card
     await wrapper.find('input[placeholder="e.g., Jose Soares"]').setValue('Pedro Costa')
     await wrapper.find('input[placeholder="e.g., Spouse, Brother"]').setValue('Brother')
     const telInputsAfterEc = wrapper.findAll('input[type="tel"]')
@@ -293,6 +299,259 @@ describe('ContactFormView', () => {
     expect(updated.dateOfBirth).toBe('1986-11-02')
     expect(updated.updatedAt).not.toBe('018f0000-0000-7000-8000-000000000010')
     expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('links an existing contact as an emergency contact (snapshot + linked ID) and keeps relationship editable', async () => {
+    mockDb.contacts.push({
+      id: '018f0000-0000-7000-8000-000000000002',
+      updatedAt: '018f0000-0000-7000-8000-000000000020',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      dateOfBirth: '',
+      phones: [{ id: 'p2', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'e2', label: 'Work', address: 'ana.source@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: ['medical'],
+      emergencyContacts: [],
+    })
+
+    const { wrapper, router } = await mountContactForm()
+    const contactsStore = useContactsStore()
+
+    await wrapper.find('#contact-display-name').setValue('Beto Target')
+
+    const linkInput = wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]')
+    await linkInput.setValue('Ana')
+    await flushPromises()
+
+    const linkResult = wrapper.findAll('button').find((b) => b.text().includes('Ana Source'))
+    expect(linkResult).toBeTruthy()
+    await linkResult.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Linked to Ana Source')
+    expect(wrapper.text()).toContain('Name, email, and phone numbers come from the linked contact')
+
+    const relationshipInput = wrapper.find('input[placeholder="e.g., Spouse, Brother"]')
+    await relationshipInput.setValue('Sister')
+
+    // Linked name/email are read-only/disabled.
+    const ecNameInput = wrapper.find('input[placeholder="e.g., Jose Soares"]')
+    expect(ecNameInput.attributes('disabled')).toBeDefined()
+    expect(ecNameInput.element.value).toBe('Ana Source')
+    const ecEmailInput = wrapper.findAll('input[type="email"]').find((el) => el.element.value === 'ana.source@example.com')
+    expect(ecEmailInput).toBeTruthy()
+    expect(ecEmailInput.attributes('disabled')).toBeDefined()
+
+    // Linked phone controls are replaced by read-only display.
+    expect(wrapper.text()).toContain('+670 70001111')
+    // Primary contact still has one phone row; linked emergency contact should not render editable phone rows.
+    expect(wrapper.findAll('.phone-input-row').length).toBe(1)
+    // Only the primary "Add Phone" button remains (emergency linked card hides its add-phone action).
+    expect(wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone')).length).toBe(1)
+
+    await wrapper.find('form.contact-form').trigger('submit')
+    await flushPromises()
+
+    const saved = contactsStore.contacts.find((c) => c.displayName === 'Beto Target')
+    expect(router.currentRoute.value.name).toBe('home')
+    expect(saved).toBeDefined()
+    expect(saved.emergencyContacts).toHaveLength(1)
+    expect(saved.emergencyContacts[0].linkedContactId).toBe('018f0000-0000-7000-8000-000000000002')
+    expect(saved.emergencyContacts[0].relationship).toBe('Sister')
+    expect(saved.emergencyContacts[0].name).toBe('Ana Source')
+    expect(saved.emergencyContacts[0].email).toBe('ana.source@example.com')
+    expect(saved.emergencyContacts[0].phones[0].number).toBe('70001111')
+  })
+
+  it('unlinks a linked emergency contact and keeps snapshot fields editable', async () => {
+    mockDb.contacts.push({
+      id: '018f0000-0000-7000-8000-000000000002',
+      updatedAt: '018f0000-0000-7000-8000-000000000020',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      dateOfBirth: '',
+      phones: [{ id: 'p2', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'e2', label: 'Work', address: 'ana.source@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    })
+
+    const { wrapper } = await mountContactForm()
+    await wrapper.find('#contact-display-name').setValue('Beto Target')
+    await wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().includes('Ana Source')).trigger('click')
+    await flushPromises()
+
+    const unlinkBtn = wrapper.findAll('button').find((b) => b.text() === 'Unlink')
+    await unlinkBtn.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).not.toContain('Linked to Ana Source')
+    const ecNameInput = wrapper.find('input[placeholder="e.g., Jose Soares"]')
+    expect(ecNameInput.attributes('disabled')).toBeUndefined()
+    expect(ecNameInput.element.value).toBe('Ana Source')
+    await ecNameInput.setValue('Ana Source Manual Copy')
+    expect(ecNameInput.element.value).toBe('Ana Source Manual Copy')
+  })
+
+  it('excludes the edited contact and emergency-only people from link candidates', async () => {
+    const contactId = '018f0000-0000-7000-8000-000000000001'
+    mockDb.contacts.push({
+      id: '018f0000-0000-7000-8000-000000000002',
+      updatedAt: '018f0000-0000-7000-8000-000000000020',
+      displayName: 'Ana Candidate',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Candidate',
+      dateOfBirth: '',
+      phones: [{ id: 'p2', label: 'Mobile', countryCode: '670', number: '70003333' }],
+      emails: [],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    })
+
+    const { wrapper, router } = await mountContactForm(`/contacts/${contactId}/edit`, {
+      id: contactId,
+    })
+    const contactsStore = useContactsStore()
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Add Another Emergency Contact'))
+      .trigger('click')
+
+    const linkInputs = wrapper.findAll('input[type="search"]')
+    expect(linkInputs).toHaveLength(2)
+    const linkInput = linkInputs[1]
+
+    // Self-link exclusion: current edited contact is never offered.
+    await linkInput.setValue('Maria')
+    await flushPromises()
+    expect(wrapper.text()).toContain('No matching contacts.')
+    expect(wrapper.find('.link-results').text()).not.toContain('Maria Soares')
+
+    // Emergency-only people are out of scope for link candidates.
+    await linkInput.setValue('Jose')
+    await flushPromises()
+    expect(wrapper.find('.link-results').text()).toContain('No matching contacts.')
+
+    // A real top-level contact is selectable.
+    await linkInput.setValue('Ana')
+    await flushPromises()
+    expect(wrapper.find('.link-results').text()).toContain('Ana Candidate')
+    await wrapper
+      .findAll('.link-result-btn')
+      .find((b) => b.text().includes('Ana Candidate'))
+      .trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Linked to Ana Candidate')
+
+    await wrapper.find('form.contact-form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.name).toBe('home')
+    const saved = contactsStore.contacts.find((c) => c.id === contactId)
+    const linked = saved.emergencyContacts.find(
+      (ec) => ec.linkedContactId === '018f0000-0000-7000-8000-000000000002',
+    )
+    expect(linked).toBeDefined()
+    expect(linked.name).toBe('Ana Candidate')
+    expect(linked.phones[0].number).toBe('70003333')
+  })
+
+  it('shows an empty-state hint when there are no other contacts to link', async () => {
+    mockDb.contacts = []
+    const { wrapper } = await mountContactForm()
+    expect(wrapper.text()).toContain('No other contacts available to link.')
+  })
+
+  it('refreshes linked emergency snapshot from latest source on save and converts missing source to manual', async () => {
+    mockDb.contacts.push({
+      id: '018f0000-0000-7000-8000-000000000002',
+      updatedAt: '018f0000-0000-7000-8000-000000000020',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      dateOfBirth: '',
+      phones: [{ id: 'p2', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'e2', label: 'Work', address: 'ana.old@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    })
+
+    const { wrapper } = await mountContactForm()
+    const contactsStore = useContactsStore()
+
+    await wrapper.find('#contact-display-name').setValue('Draft Target')
+    await wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await flushPromises()
+    await wrapper.findAll('button').find((b) => b.text().includes('Ana Source')).trigger('click')
+    await flushPromises()
+
+    // Simulate source contact changing while draft is open.
+    const source = contactsStore.contacts.find((c) => c.id === '018f0000-0000-7000-8000-000000000002')
+    await contactsStore.updateContact({
+      ...JSON.parse(JSON.stringify(source)),
+      displayName: 'Ana Updated',
+      emails: [{ id: 'e2b', label: 'Work', address: 'ana.updated@example.com' }],
+      phones: [{ id: 'p2b', label: 'Mobile', countryCode: '670', number: '75556666' }],
+    })
+    await flushPromises()
+
+    await wrapper.find('form.contact-form').trigger('submit')
+    await flushPromises()
+
+    let saved = contactsStore.contacts.find((c) => c.displayName === 'Draft Target')
+    expect(saved.emergencyContacts[0].linkedContactId).toBe('018f0000-0000-7000-8000-000000000002')
+    expect(saved.emergencyContacts[0].name).toBe('Ana Updated')
+    expect(saved.emergencyContacts[0].email).toBe('ana.updated@example.com')
+    expect(saved.emergencyContacts[0].phones[0].number).toBe('75556666')
+    expect(saved.emergencyContacts[0].phones[0].id).not.toBe('p2b')
+
+    // Missing source at save time: link is silently converted to manual snapshot.
+    wrapper.unmount()
+    const second = await mountContactForm()
+    const store2 = useContactsStore()
+    await second.wrapper.find('#contact-display-name').setValue('Missing Source Target')
+    await second.wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await flushPromises()
+    await second.wrapper.findAll('button').find((b) => b.text().includes('Ana Updated')).trigger('click')
+    await flushPromises()
+
+    await store2.deleteContact('018f0000-0000-7000-8000-000000000002')
+    await flushPromises()
+
+    await second.wrapper.find('form.contact-form').trigger('submit')
+    await flushPromises()
+
+    saved = store2.contacts.find((c) => c.displayName === 'Missing Source Target')
+    expect(saved.emergencyContacts[0].linkedContactId).toBe('')
+    expect(saved.emergencyContacts[0].name).toBe('Ana Updated')
+    expect(saved.emergencyContacts[0].email).toBe('ana.updated@example.com')
+    expect(saved.emergencyContacts[0].phones[0].number).toBe('75556666')
   })
 
   it('hides Pick on Map button when offline and keeps manual GPS entry available', async () => {

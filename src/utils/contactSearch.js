@@ -46,13 +46,67 @@ export function formatTagLabel(rawTag) {
 }
 
 /**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function normalizeText(value) {
+  return String(value ?? '').trim()
+}
+
+/**
+ * @param {unknown} value
+ * @returns {string}
+ */
+function lowerText(value) {
+  return normalizeText(value).toLowerCase()
+}
+
+/**
+ * Returns a contact display name, falling back to legal name.
+ * @param {Partial<Contact> | null | undefined} contact
+ * @returns {string}
+ */
+function getContactNameForSearch(contact) {
+  const displayName = normalizeText(contact?.displayName)
+  if (displayName) return displayName
+  return formatLegalName(contact)
+}
+
+/**
+ * Resolves a contact lookup map from options.
+ * @param {{ contactsById?: Map<string, Contact> | Record<string, Contact> | null } | null | undefined} options
+ * @returns {Map<string, Contact> | Record<string, Contact> | null}
+ */
+function getContactsById(options) {
+  const map = options?.contactsById
+  if (!map || typeof map !== 'object') return null
+  return map
+}
+
+/**
+ * Looks up a contact by ID from a Map or plain object.
+ * @param {Map<string, Contact> | Record<string, Contact> | null} contactsById
+ * @param {unknown} id
+ * @returns {Contact | null | undefined}
+ */
+function lookupContactById(contactsById, id) {
+  const key = normalizeText(id)
+  if (!key || !contactsById) return undefined
+  if (contactsById instanceof Map) return contactsById.get(key)
+  return /** @type {Record<string, Contact>} */ (contactsById)[key]
+}
+
+/**
  * Checks whether a contact matches a case-insensitive substring search query
  * across names, phones, emails, address, notes, tags, and emergency contacts.
+ * Emergency contacts are matched against snapshot fields and, when a linked
+ * source contact is available, against the source contact's current details.
  * @param {Partial<Contact>} contact
  * @param {string} rawQuery
+ * @param {{ contactsById?: Map<string, Contact> | Record<string, Contact> | null }} [options]
  * @returns {boolean}
  */
-export function matchesSearchQuery(contact, rawQuery) {
+export function matchesSearchQuery(contact, rawQuery, options = {}) {
   const query = String(rawQuery ?? '')
     .trim()
     .toLowerCase()
@@ -103,19 +157,46 @@ export function matchesSearchQuery(contact, rawQuery) {
     }
   }
 
+  const contactsById = getContactsById(options)
+
   if (Array.isArray(contact.emergencyContacts)) {
     for (const ec of contact.emergencyContacts) {
       if (!ec || typeof ec !== 'object') continue
-      if (typeof ec.name === 'string' && ec.name.toLowerCase().includes(query)) {
+
+      // Snapshot fallback fields (always checked).
+      if (lowerText(ec.name).includes(query)) {
+        return true
+      }
+      if (lowerText(ec.email).includes(query)) {
         return true
       }
       if (Array.isArray(ec.phones)) {
         for (const phone of ec.phones) {
-          if (
-            phone &&
-            typeof phone.number === 'string' &&
-            phone.number.toLowerCase().includes(query)
-          ) {
+          if (lowerText(phone?.number).includes(query)) {
+            return true
+          }
+        }
+      }
+
+      // Current linked source fields (when available).
+      const linkedContactId = normalizeText(ec.linkedContactId)
+      if (!linkedContactId || !contactsById) continue
+      const sourceContact = lookupContactById(contactsById, linkedContactId)
+      if (!sourceContact || typeof sourceContact !== 'object') continue
+
+      if (getContactNameForSearch(sourceContact).toLowerCase().includes(query)) {
+        return true
+      }
+      if (Array.isArray(sourceContact.emails)) {
+        for (const email of sourceContact.emails) {
+          if (lowerText(email?.address).includes(query)) {
+            return true
+          }
+        }
+      }
+      if (Array.isArray(sourceContact.phones)) {
+        for (const phone of sourceContact.phones) {
+          if (lowerText(phone?.number).includes(query)) {
             return true
           }
         }
@@ -151,9 +232,10 @@ export function matchesTagFilter(contact, selectedTag) {
  * @param {Contact[]} contacts
  * @param {string} [searchQuery='']
  * @param {string} [selectedTag='']
+ * @param {{ contactsById?: Map<string, Contact> | Record<string, Contact> | null }} [options]
  * @returns {Contact[]}
  */
-export function filterContacts(contacts, searchQuery = '', selectedTag = '') {
+export function filterContacts(contacts, searchQuery = '', selectedTag = '', options = {}) {
   if (!Array.isArray(contacts)) return []
 
   const trimmedQuery = String(searchQuery ?? '').trim()
@@ -163,6 +245,6 @@ export function filterContacts(contacts, searchQuery = '', selectedTag = '') {
 
   return contacts.filter(
     (contact) =>
-      matchesTagFilter(contact, selectedTag) && matchesSearchQuery(contact, trimmedQuery),
+      matchesTagFilter(contact, selectedTag) && matchesSearchQuery(contact, trimmedQuery, options),
   )
 }

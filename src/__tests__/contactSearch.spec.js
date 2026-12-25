@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { buildContactsById } from '../utils/emergencyContactResolver.js'
 import { filterContacts, normalizeTagKey, UNTAGGED_FILTER } from '../utils/contactSearch.js'
 
 const sampleContacts = [
@@ -19,6 +20,7 @@ const sampleContacts = [
     emergencyContacts: [
       {
         id: 'ec1',
+        linkedContactId: '',
         name: 'Jose Soares',
         relationship: 'Brother',
         email: '',
@@ -61,5 +63,93 @@ describe('contactSearch utilities', () => {
     const untagged = filterContacts(sampleContacts, '', UNTAGGED_FILTER)
     expect(untagged).toHaveLength(1)
     expect(untagged[0].id).toBe('2')
+  })
+
+  it('matches linked emergency contacts using current source contact details with snapshot fallback', () => {
+    const contacts = [
+      {
+        id: 'a',
+        updatedAt: '1',
+        displayName: 'Person A',
+        firstName: 'Ana',
+        middleName: '',
+        lastName: 'Alpha',
+        phones: [{ id: 'pa', label: 'Mobile', countryCode: '670', number: '70001111' }],
+        emails: [{ id: 'ea', label: 'Work', address: 'ana.new@example.com' }],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [],
+      },
+      {
+        id: 'b',
+        updatedAt: '2',
+        displayName: 'Person B',
+        firstName: 'Beto',
+        middleName: '',
+        lastName: 'Beta',
+        phones: [],
+        emails: [],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [
+          {
+            id: 'ec-a',
+            linkedContactId: 'a',
+            name: 'Stale Name',
+            relationship: 'Sister',
+            email: 'stale@example.com',
+            phones: [{ id: 'ep-old', label: 'Mobile', countryCode: '670', number: '71110000' }],
+          },
+        ],
+      },
+      {
+        id: 'c',
+        updatedAt: '3',
+        displayName: 'Person C',
+        firstName: 'Carla',
+        middleName: '',
+        lastName: 'Gamma',
+        phones: [],
+        emails: [],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [
+          {
+            id: 'ec-missing',
+            linkedContactId: 'missing-id',
+            name: 'Fallback Person',
+            relationship: 'Friend',
+            email: 'fallback@example.com',
+            phones: [{ id: 'ep-fallback', label: 'Mobile', countryCode: '670', number: '73334444' }],
+          },
+        ],
+      },
+    ]
+
+    const contactsById = buildContactsById(contacts)
+
+    // Matches current linked source name/phone/email (not stale snapshot values).
+    expect(filterContacts(contacts, 'Person A', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
+    expect(filterContacts(contacts, 'Ana', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
+    expect(filterContacts(contacts, '70001111', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
+    expect(filterContacts(contacts, 'ana.new@example.com', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
+
+    // Missing linked source falls back to snapshot safely.
+    expect(filterContacts(contacts, 'Fallback Person', '', { contactsById }).map((c) => c.id)).toEqual(['c'])
+    expect(filterContacts(contacts, '73334444', '', { contactsById }).map((c) => c.id)).toEqual(['c'])
+
+    // No options keeps snapshot-only behavior (linked source current data not resolved).
+    expect(filterContacts(contacts, 'Person A').map((c) => c.id)).toEqual(['a'])
+    expect(filterContacts(contacts, 'Ana').map((c) => c.id)).toEqual(['a'])
+    expect(filterContacts(contacts, 'Stale Name').map((c) => c.id)).toEqual(['b'])
   })
 })

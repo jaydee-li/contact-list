@@ -5,6 +5,7 @@ import { useContactsStore } from '../stores/useContactsStore.js'
 import { formatLegalName, formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
 import { buildGpsLink, parseGpsCoordinates } from '../utils/gpsLink.js'
 import { buildCallLink, buildMailtoLink, formatPhoneDisplay } from '../utils/phoneFormat.js'
+import { buildContactsById, resolveEmergencyContacts } from '../utils/emergencyContactResolver.js'
 import PhoneActionButtons from './PhoneActionButtons.vue'
 
 /** @typedef {import('../types/models.js').Contact} Contact */
@@ -109,9 +110,13 @@ const isGeoUri = computed(() => gpsHref.value.startsWith('geo:'))
 const medicalNotes = computed(() => String(props.contact?.medicalNotes ?? '').trim())
 const additionalNotes = computed(() => String(props.contact?.additionalNotes ?? '').trim())
 
+const contactsById = computed(() => buildContactsById(contactsStore.contacts))
+
 const emergencyContacts = computed(() => {
   if (!Array.isArray(props.contact?.emergencyContacts)) return []
-  return props.contact.emergencyContacts
+  const resolvedEntries = resolveEmergencyContacts(props.contact.emergencyContacts, contactsById.value)
+
+  return resolvedEntries
     .map((ec, index) => {
       const name = String(ec?.name ?? '').trim()
       const relationship = String(ec?.relationship ?? '').trim()
@@ -125,6 +130,8 @@ const emergencyContacts = computed(() => {
         emailAddress,
         emailHref,
         phones,
+        isLinked: Boolean(ec?.isLinked),
+        linkMissing: Boolean(ec?.linkMissing),
       }
     })
     .filter((ec) => ec.name || ec.relationship || ec.emailHref || ec.phones.length > 0)

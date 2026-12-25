@@ -156,6 +156,172 @@ describe('jsonTransferService', () => {
     expect(newTags).toEqual(['atauro'])
   })
 
+  it('preserves linked emergency contact IDs/snapshots in import and detects link changes in diffs', () => {
+    const existing = [
+      {
+        ...sampleContacts[0],
+        id: 'source-1',
+        displayName: 'Ana Source',
+        phones: [{ id: 'p-src', label: 'Mobile', countryCode: '670', number: '70001111' }],
+        emails: [{ id: 'e-src', label: 'Work', address: 'ana.new@example.com' }],
+        emergencyContacts: [],
+      },
+      {
+        ...sampleContacts[1],
+        id: 'target-1',
+        displayName: 'Beto Target',
+        emergencyContacts: [
+          {
+            id: 'ec-1',
+            linkedContactId: '',
+            name: 'Old Manual',
+            relationship: 'Friend',
+            email: 'old@example.com',
+            phones: [{ id: 'ep1', label: 'Mobile', countryCode: '670', number: '71110000' }],
+          },
+        ],
+      },
+    ]
+
+    const bundle = parseAndValidateImportJson(
+      JSON.stringify({
+        schemaVersion: 1,
+        tags: [],
+        contacts: [
+          {
+            ...existing[1],
+            updatedAt: '01950000-0000-7000-8000-000000000100',
+            emergencyContacts: [
+              {
+                id: 'ec-1',
+                linkedContactId: 'source-1',
+                name: 'Stale Snapshot',
+                relationship: 'Friend',
+                email: 'stale@example.com',
+                phones: [{ id: 'ep-old', label: 'Old', countryCode: '670', number: '79990000' }],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+
+    // Old/missing linkedContactId imports normalize safely (already covered by normalization), and linked IDs are preserved.
+    expect(bundle.contacts[0].emergencyContacts[0].linkedContactId).toBe('source-1')
+    expect(bundle.contacts[0].emergencyContacts[0].name).toBe('Stale Snapshot')
+
+    const analysis = analyzeImportBundle(bundle, existing)
+    expect(analysis.modifiedContacts).toHaveLength(1)
+    const diff = analysis.modifiedContacts[0].diffs.find((d) => d.fieldKey === 'emergencyContacts')
+    expect(diff).toBeTruthy()
+    // Diff display resolves linked source details for readability when source exists in merged context.
+    expect(diff.incomingValue).toContain('Ana Source')
+    expect(diff.incomingValue).toContain('ana.new@example.com')
+    expect(diff.incomingValue).toContain('70001111')
+  })
+
+  it('keeps old emergency-contact records import-compatible when linkedContactId is missing', () => {
+    const bundle = parseAndValidateImportJson(
+      JSON.stringify({
+        schemaVersion: 1,
+        contacts: [
+          {
+            id: '018f0000-0000-7000-8000-000000000009',
+            displayName: 'Legacy Contact',
+            emergencyContacts: [
+              {
+                id: 'ec-legacy',
+                name: 'Legacy EC',
+                relationship: 'Neighbor',
+                email: '',
+                phones: [{ id: 'p1', label: 'Mobile', countryCode: '670', number: '70000000' }],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+
+    expect(bundle.contacts[0].emergencyContacts[0].linkedContactId).toBe('')
+    expect(bundle.contacts[0].emergencyContacts[0].name).toBe('Legacy EC')
+  })
+
+  it('round-trips linkedContactId and snapshots through export and import', () => {
+    const linkedContact = {
+      ...sampleContacts[0],
+      id: '018f0000-0000-7000-8000-000000000010',
+      displayName: 'Target With Link',
+      emergencyContacts: [
+        {
+          id: 'ec-linked',
+          linkedContactId: 'source-1',
+          name: 'Ana Snapshot',
+          relationship: 'Sister',
+          email: 'ana.snapshot@example.com',
+          phones: [{ id: 'ep-1', label: 'Mobile', countryCode: '670', number: '70001111' }],
+        },
+      ],
+    }
+
+    const bundle = buildExportBundle({
+      scope: 'all',
+      allContacts: [linkedContact],
+      allTags: ['bidau'],
+    })
+    const imported = parseAndValidateImportJson(JSON.stringify(bundle))
+
+    expect(imported.contacts[0].emergencyContacts[0]).toMatchObject({
+      id: 'ec-linked',
+      linkedContactId: 'source-1',
+      name: 'Ana Snapshot',
+      relationship: 'Sister',
+      email: 'ana.snapshot@example.com',
+      phones: [{ id: 'ep-1', label: 'Mobile', countryCode: '670', number: '70001111' }],
+    })
+  })
+
+  it('falls back to snapshot values in diffs when a linked source is missing', () => {
+    const existing = [
+      {
+        ...sampleContacts[0],
+        id: 'target-1',
+        displayName: 'Beto Target',
+        emergencyContacts: [],
+      },
+    ]
+
+    const bundle = parseAndValidateImportJson(
+      JSON.stringify({
+        schemaVersion: 1,
+        tags: [],
+        contacts: [
+          {
+            ...existing[0],
+            updatedAt: '01950000-0000-7000-8000-000000000100',
+            emergencyContacts: [
+              {
+                id: 'ec-missing',
+                linkedContactId: 'deleted-source',
+                name: 'Fallback Person',
+                relationship: 'Friend',
+                email: 'fallback@example.com',
+                phones: [{ id: 'ep-fb', label: 'Mobile', countryCode: '670', number: '73334444' }],
+              },
+            ],
+          },
+        ],
+      }),
+    )
+
+    const analysis = analyzeImportBundle(bundle, existing)
+    expect(analysis.modifiedContacts).toHaveLength(1)
+    const diff = analysis.modifiedContacts[0].diffs.find((d) => d.fieldKey === 'emergencyContacts')
+    expect(diff).toBeTruthy()
+    expect(diff.incomingValue).toContain('Fallback Person (Friend)')
+    expect(diff.incomingValue).toContain('fallback@example.com')
+    expect(diff.incomingValue).toContain('73334444')
+  })
+
   it('compares UUIDv7 updatedAt versions chronologically', () => {
     const older = '018f0000-0000-7000-8000-000000000010'
     const newer = '01950000-0000-7000-8000-000000000010'

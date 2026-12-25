@@ -9,6 +9,7 @@ import { normalizeTagsCollection } from './tagStorage.js'
 import { formatLegalName, formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
 import { formatPhoneDisplay } from '../utils/phoneFormat.js'
 import { compareUuidV7, extractUuidV7Timestamp, generateUuidV7 } from '../utils/uuid.js'
+import { buildContactsById, resolveEmergencyContact } from '../utils/emergencyContactResolver.js'
 
 /** @typedef {import('../types/models.js').Contact} Contact */
 /** @typedef {import('../types/models.js').JsonExportBundle} JsonExportBundle */
@@ -231,6 +232,7 @@ function canonicalizeForDiff(contact) {
 
   const cleanEmergency = (list) =>
     (Array.isArray(list) ? list : []).map((ec) => ({
+      linkedContactId: String(ec?.linkedContactId ?? '').trim(),
       name: String(ec?.name ?? '').trim(),
       relationship: String(ec?.relationship ?? '').trim(),
       email: String(ec?.email ?? '').trim(),
@@ -284,20 +286,58 @@ function formatEmailsForDiff(emails) {
 }
 
 /**
- * Formats an array of EmergencyContact objects into readable multi-line text for diff display.
- * @param {Array<{ name: string, relationship: string, email: string, phones: Array<{ label: string, countryCode: string, number: string }> }>} list
+ * @param {unknown} value
  * @returns {string}
  */
-function formatEmergencyForDiff(list) {
+function cleanText(value) {
+  return String(value ?? '').trim()
+}
+
+/**
+ * Formats an array of EmergencyContact objects into readable multi-line text for diff display.
+ * Resolves linked entries for display when a matching source contact exists; falls back to snapshot.
+ * @param {Array<{ linkedContactId?: string, name: string, relationship: string, email: string, phones: Array<{ label: string, countryCode: string, number: string }> }>} list
+ * @param {Map<string, Contact> | null} [contactsById]
+ * @returns {string}
+ */
+function formatEmergencyForDiff(list, contactsById = null) {
   if (!list.length) return ''
   return list
     .map((ec) => {
-      const header = ec.relationship ? `${ec.name || '—'} (${ec.relationship})` : ec.name || '—'
-      const phoneList = ec.phones
-        .map((p) => formatPhoneDisplay(p) || p.number)
+      const linkedContactId = cleanText(ec?.linkedContactId)
+      let name = cleanText(ec?.name)
+      let email = cleanText(ec?.email)
+      let phones = Array.isArray(ec?.phones) ? ec.phones : []
+      let linkedLabel = ''
+
+      if (linkedContactId && contactsById instanceof Map) {
+        const resolved = resolveEmergencyContact(
+          {
+            id: '',
+            linkedContactId,
+            name,
+            relationship: cleanText(ec?.relationship),
+            email,
+            phones,
+          },
+          contactsById,
+        )
+        name = cleanText(resolved.name) || name
+        email = cleanText(resolved.email) || email
+        phones = Array.isArray(resolved.phones) ? resolved.phones : phones
+        if (!resolved.linkMissing) {
+          linkedLabel = `[Linked: ${name || linkedContactId}] `
+        }
+      }
+
+      const relationship = cleanText(ec?.relationship)
+      const headerBase = relationship ? `${name || '—'} (${relationship})` : name || '—'
+      const header = `${linkedLabel}${headerBase}`
+      const phoneList = phones
+        .map((p) => formatPhoneDisplay(p) || cleanText(p?.number))
         .filter(Boolean)
         .join(', ')
-      return [header, ec.email, phoneList].filter(Boolean).join(' • ')
+      return [header, email, phoneList].filter(Boolean).join(' • ')
     })
     .join('\n')
 }
@@ -307,11 +347,13 @@ function formatEmergencyForDiff(list) {
  * returning only fields whose values differ.
  * @param {Contact} existing
  * @param {Contact} incoming
+ * @param {{ contactsById?: Map<string, Contact> | null }} [options]
  * @returns {ContactFieldDiff[]}
  */
-export function computeContactDiffs(existing, incoming) {
+export function computeContactDiffs(existing, incoming, options = {}) {
   const left = canonicalizeForDiff(existing)
   const right = canonicalizeForDiff(incoming)
+  const contactsById = options?.contactsById instanceof Map ? options.contactsById : null
 
   /** @type {ContactFieldDiff[]} */
   const diffs = []
@@ -365,8 +407,8 @@ export function computeContactDiffs(existing, incoming) {
   if (JSON.stringify(left.emergencyContacts) !== JSON.stringify(right.emergencyContacts)) {
     diffs.push({
       fieldKey: 'emergencyContacts',
-      existingValue: formatEmergencyForDiff(left.emergencyContacts),
-      incomingValue: formatEmergencyForDiff(right.emergencyContacts),
+      existingValue: formatEmergencyForDiff(left.emergencyContacts, contactsById),
+      incomingValue: formatEmergencyForDiff(right.emergencyContacts, contactsById),
     })
   }
 
@@ -414,12 +456,16 @@ export function compareUpdatedAtVersions(existingUpdatedAt, incomingUpdatedAt) {
  * @returns {ImportAnalysisResult}
  */
 export function analyzeImportBundle(incomingBundle, existingContacts) {
-  const existingById = new Map(
-    (Array.isArray(existingContacts) ? existingContacts : []).map((c) => [
-      c.id,
-      normalizeContactRecord(c),
-    ]),
+  const normalizedExisting = (Array.isArray(existingContacts) ? existingContacts : []).map((c) =>
+    normalizeContactRecord(c),
   )
+  const existingById = new Map(normalizedExisting.map((c) => [c.id, c]))
+
+  // Merge existing + incoming for diff display resolution (incoming overlay helps same-bundle links).
+  const normalizedIncoming = Array.isArray(incomingBundle?.contacts)
+    ? incomingBundle.contacts.map((c) => normalizeContactRecord(c))
+    : []
+  const contactsById = buildContactsById([...normalizedExisting, ...normalizedIncoming])
 
   /** @type {Contact[]} */
   const newContacts = []
@@ -442,7 +488,7 @@ export function analyzeImportBundle(incomingBundle, existingContacts) {
       continue
     }
 
-    const diffs = computeContactDiffs(existing, incoming)
+    const diffs = computeContactDiffs(existing, incoming, { contactsById })
     if (diffs.length === 0) {
       unchangedContacts.push(incoming)
       continue

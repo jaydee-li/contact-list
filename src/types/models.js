@@ -24,10 +24,11 @@ export const CONTACT_SCHEMA_VERSION = 1
 /**
  * @typedef {Object} EmergencyContact
  * @property {string} id - Permanent UUIDv7 identifier
- * @property {string} name - Full or display name of emergency contact
+ * @property {string} linkedContactId - Source contact ID, or '' for manual entries
+ * @property {string} name - Snapshot/fallback display name of emergency contact
  * @property {string} relationship - Relationship to primary contact (e.g., "Spouse", "Brother")
- * @property {string} email - Optional email address
- * @property {PhoneEntry[]} phones - One or more phone numbers for this emergency contact
+ * @property {string} email - Optional snapshot/fallback email address
+ * @property {PhoneEntry[]} phones - Snapshot/fallback phone numbers for this emergency contact
  */
 
 /**

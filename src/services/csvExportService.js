@@ -6,6 +6,7 @@
 import { formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
 import { formatPhoneDisplay } from '../utils/phoneFormat.js'
 import { extractUuidV7Timestamp } from '../utils/uuid.js'
+import { buildContactsById, resolveEmergencyContacts } from '../utils/emergencyContactResolver.js'
 
 /** @typedef {import('../types/models.js').Contact} Contact */
 
@@ -148,14 +149,20 @@ function formatTagsForCsv(tags) {
 
 /**
  * Formats emergency contacts as full readable text (no summary of field content).
+ * Resolves linked entries from `contactsById` when provided; falls back to snapshots.
  * @param {Contact['emergencyContacts']} emergencyContacts
+ * @param {Map<string, Contact> | Record<string, Contact> | null | undefined} [contactsById]
  * @returns {string}
  */
-function formatEmergencyContactsForCsv(emergencyContacts) {
+function formatEmergencyContactsForCsv(emergencyContacts, contactsById) {
   if (!Array.isArray(emergencyContacts)) return ''
 
+  const resolvedList = contactsById
+    ? resolveEmergencyContacts(emergencyContacts, contactsById instanceof Map ? contactsById : buildContactsById(Object.values(contactsById)))
+    : emergencyContacts
+
   return joinValues(
-    emergencyContacts.map((ec) => {
+    resolvedList.map((ec) => {
       if (!ec || typeof ec !== 'object') return ''
       const name = String(ec.name ?? '').trim()
       const relationship = String(ec.relationship ?? '').trim()
@@ -186,10 +193,11 @@ function formatFullName(contact) {
  * Resolves a CSV value for a single contact field key.
  * @param {Contact} contact
  * @param {string} fieldKey
- * @param {string} locale
+ * @param {string} [locale='en']
+ * @param {Map<string, Contact> | Record<string, Contact> | null} [contactsById=null]
  * @returns {string}
  */
-export function getContactCsvValue(contact, fieldKey, locale = 'en') {
+export function getContactCsvValue(contact, fieldKey, locale = 'en', contactsById = null) {
   switch (fieldKey) {
     case 'displayName':
       return String(contact.displayName ?? '')
@@ -208,7 +216,7 @@ export function getContactCsvValue(contact, fieldKey, locale = 'en') {
     case 'gpsCoordinates':
       return String(contact.gpsCoordinates ?? '')
     case 'emergencyContacts':
-      return formatEmergencyContactsForCsv(contact.emergencyContacts)
+      return formatEmergencyContactsForCsv(contact.emergencyContacts, contactsById)
     case 'medicalNotes':
       return String(contact.medicalNotes ?? '')
     case 'additionalNotes':
@@ -229,6 +237,7 @@ export function getContactCsvValue(contact, fieldKey, locale = 'en') {
  * @param {string[]} params.selectedFieldKeys
  * @param {Record<string, string>} params.headerLabelByKey
  * @param {string} [params.locale='en']
+ * @param {Map<string, Contact> | Record<string, Contact> | null} [params.contactsById=null]
  * @returns {string}
  */
 export function buildContactsCsv({
@@ -236,9 +245,14 @@ export function buildContactsCsv({
   selectedFieldKeys,
   headerLabelByKey,
   locale = 'en',
+  contactsById = null,
 }) {
   const selectedKeySet = new Set(Array.isArray(selectedFieldKeys) ? selectedFieldKeys : [])
   const orderedFields = CSV_EXPORT_FIELDS.filter((field) => selectedKeySet.has(field.key))
+
+  const resolvedContactsById =
+    contactsById ||
+    (Array.isArray(contacts) ? buildContactsById(contacts) : null)
 
   const headerRow = orderedFields.map((field) => {
     const label = headerLabelByKey?.[field.key] || field.labelKey
@@ -247,7 +261,7 @@ export function buildContactsCsv({
 
   const rows = (Array.isArray(contacts) ? contacts : []).map((contact) =>
     orderedFields
-      .map((field) => escapeCsvCell(getContactCsvValue(contact, field.key, locale)))
+      .map((field) => escapeCsvCell(getContactCsvValue(contact, field.key, locale, resolvedContactsById)))
       .join(','),
   )
 

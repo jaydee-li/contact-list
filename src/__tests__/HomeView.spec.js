@@ -209,6 +209,125 @@ describe('HomeView, ContactQuickCard & ContactDetailModal', () => {
     expect(anaCard.find('.quick-action-btn').exists()).toBe(false)
   })
 
+  it('matches and displays current linked emergency contact details with snapshot fallback', async () => {
+    mockDb.tags = []
+    mockDb.contacts = [
+      {
+        id: 'source-1',
+        updatedAt: '018f0000-0000-7000-8000-000000000010',
+        displayName: 'Ana Source',
+        firstName: 'Ana',
+        middleName: '',
+        lastName: 'Source',
+        phones: [{ id: 'ps1', label: 'Mobile', countryCode: '670', number: '70001111' }],
+        emails: [{ id: 'es1', label: 'Work', address: 'ana.new@example.com' }],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [],
+      },
+      {
+        id: 'target-1',
+        updatedAt: '018f0000-0000-7000-8000-000000000011',
+        displayName: 'Beto Target',
+        firstName: 'Beto',
+        middleName: '',
+        lastName: 'Target',
+        phones: [{ id: 'pt1', label: 'Mobile', countryCode: '670', number: '72220000' }],
+        emails: [],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [
+          {
+            id: 'ec-linked',
+            linkedContactId: 'source-1',
+            name: 'Stale Snapshot',
+            relationship: 'Sister',
+            email: 'stale@example.com',
+            phones: [{ id: 'pec-old', label: 'Old', countryCode: '670', number: '79990000' }],
+          },
+        ],
+      },
+      {
+        id: 'target-2',
+        updatedAt: '018f0000-0000-7000-8000-000000000012',
+        displayName: 'Carla Missing Link',
+        firstName: '',
+        middleName: '',
+        lastName: '',
+        phones: [],
+        emails: [],
+        address: '',
+        gpsCoordinates: '',
+        medicalNotes: '',
+        additionalNotes: '',
+        tags: [],
+        emergencyContacts: [
+          {
+            id: 'ec-missing',
+            linkedContactId: 'missing-source',
+            name: 'Fallback Person',
+            relationship: 'Friend',
+            email: '',
+            phones: [{ id: 'pec-fb', label: 'Mobile', countryCode: '670', number: '73334444' }],
+          },
+        ],
+      },
+    ]
+
+    const { wrapper } = await mountHomeView()
+
+    // Search matches current source contact details (not stale snapshot) via linked emergency contact.
+    await wrapper.find('#home-search-input').setValue('70001111')
+    let cards = wrapper.findAllComponents(ContactQuickCard)
+    expect(cards.map((c) => c.text()).join('\n')).toContain('Ana Source')
+    expect(cards.map((c) => c.text()).join('\n')).toContain('Beto Target')
+    expect(cards).toHaveLength(2) // source itself + target that references source
+
+    await wrapper.find('#home-search-input').setValue('ana.new@example.com')
+    cards = wrapper.findAllComponents(ContactQuickCard)
+    expect(cards).toHaveLength(2)
+
+    // Missing linked source falls back to snapshot for search (no crash).
+    await wrapper.find('#home-search-input').setValue('Fallback Person')
+    cards = wrapper.findAllComponents(ContactQuickCard)
+    expect(cards).toHaveLength(1)
+    expect(cards[0].text()).toContain('Carla Missing Link')
+
+    // Detail modal shows resolved linked source details, not stale snapshot.
+    await wrapper.find('#home-search-input').setValue('')
+    const betoCard = wrapper
+      .findAllComponents(ContactQuickCard)
+      .find((c) => c.text().includes('Beto Target'))
+    await betoCard.trigger('click')
+    await flushPromises()
+
+    const modal = wrapper.find('[role="dialog"]')
+    expect(modal.exists()).toBe(true)
+    expect(modal.text()).toContain('Ana Source')
+    expect(modal.text()).toContain('+670 70001111')
+    expect(modal.text()).toContain('Sister')
+    expect(modal.text()).not.toContain('Stale Snapshot')
+    expect(modal.text()).not.toContain('79990000')
+
+    // Missing-link entry renders snapshot fallback safely.
+    await modal.findAll('button').find((b) => b.attributes('aria-label') === 'Close contact details').trigger('click')
+    await flushPromises()
+    const carlaCard = wrapper
+      .findAllComponents(ContactQuickCard)
+      .find((c) => c.text().includes('Carla Missing Link'))
+    await carlaCard.trigger('click')
+    await flushPromises()
+    const carlaModal = wrapper.find('[role="dialog"]')
+    expect(carlaModal.text()).toContain('Fallback Person')
+    expect(carlaModal.text()).toContain('+670 73334444')
+  })
+
   it('opens ContactDetailModal with grouped sections, supports Edit navigation and confirmed Delete', async () => {
     const { wrapper, router } = await mountHomeView()
     const contactsStore = useContactsStore()

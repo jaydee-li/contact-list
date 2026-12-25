@@ -11,9 +11,10 @@ import { loadSettings } from '../services/settingsStorage.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { useTagsStore } from '../stores/useTagsStore.js'
 import { useUiStore } from '../stores/useUiStore.js'
-import { formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
+import { formatLegalName, formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
+import { buildContactsById } from '../utils/emergencyContactResolver.js'
 import { parseGpsCoordinates } from '../utils/gpsLink.js'
-import { normalizeCountryCode } from '../utils/phoneFormat.js'
+import { buildMailtoLink, formatPhoneDisplay, normalizeCountryCode } from '../utils/phoneFormat.js'
 import { generateUuidV7 } from '../utils/uuid.js'
 
 /** @typedef {import('../types/models.js').Contact} Contact */
@@ -56,10 +57,133 @@ const contactNotFound = ref(false)
 const isSubmitting = ref(false)
 const isMapPickerOpen = ref(false)
 const isHydrating = ref(true)
+/** @type {import('vue').Ref<string[]>} */
+const emergencyLinkQueries = ref([])
 
 const parsedGps = computed(() => parseGpsCoordinates(form.value.gpsCoordinates))
 const hasRawGpsText = computed(() => Boolean(form.value.gpsCoordinates.trim()))
 const todayIso = new Date().toISOString().slice(0, 10)
+const contactsById = computed(() => buildContactsById(contactsStore.contacts))
+
+const eligibleLinkContacts = computed(() =>
+  contactsStore.contacts.filter((contact) => contact?.id && contact.id !== props.id),
+)
+
+function getEmergencyLinkQuery(index) {
+  return emergencyLinkQueries.value[index] ?? ''
+}
+
+function setEmergencyLinkQuery(index, value) {
+  const next = emergencyLinkQueries.value.slice()
+  next[index] = String(value ?? '')
+  emergencyLinkQueries.value = next
+}
+
+function clearEmergencyLinkQuery(index) {
+  setEmergencyLinkQuery(index, '')
+}
+
+function syncEmergencyLinkQueries() {
+  const ecs = Array.isArray(form.value.emergencyContacts) ? form.value.emergencyContacts : []
+  emergencyLinkQueries.value = ecs.map((_, index) => getEmergencyLinkQuery(index))
+}
+
+function getContactDisplayLabel(contact) {
+  const displayName = String(contact?.displayName ?? '').trim()
+  if (displayName) return displayName
+  const legal = formatLegalName(contact)
+  return legal || String(contact?.id ?? '')
+}
+
+function getContactMeta(contact) {
+  const legal = formatLegalName(contact)
+  const displayName = String(contact?.displayName ?? '').trim()
+  const parts = []
+  if (legal && legal !== displayName) parts.push(legal)
+  const firstPhone = Array.isArray(contact?.phones)
+    ? contact.phones.find((phone) => String(phone?.number ?? '').trim())
+    : null
+  const phoneText = firstPhone ? formatPhoneDisplay(firstPhone, defaultCountryCode.value) : ''
+  if (phoneText) parts.push(phoneText)
+  return parts.join(' · ')
+}
+
+function matchesEmergencyLinkCandidate(contact, rawQuery) {
+  const query = String(rawQuery ?? '').trim().toLowerCase()
+  if (!query) return true
+  if (!contact || typeof contact !== 'object') return false
+
+  const scalar = [contact.displayName, contact.firstName, contact.middleName, contact.lastName]
+  if (scalar.some((value) => typeof value === 'string' && value.toLowerCase().includes(query))) {
+    return true
+  }
+  if (Array.isArray(contact.phones)) {
+    for (const phone of contact.phones) {
+      const number = String(phone?.number ?? '').toLowerCase()
+      const formatted = formatPhoneDisplay(phone, defaultCountryCode.value).toLowerCase()
+      if ((number && number.includes(query)) || (formatted && formatted.includes(query))) return true
+    }
+  }
+  if (Array.isArray(contact.emails)) {
+    for (const email of contact.emails) {
+      const address = String(email?.address ?? '').toLowerCase()
+      if (address && address.includes(query)) return true
+    }
+  }
+  if (Array.isArray(contact.tags)) {
+    for (const tag of contact.tags) {
+      const tagText = String(tag ?? '').toLowerCase()
+      if (tagText && tagText.includes(query)) return true
+    }
+  }
+  return false
+}
+
+function getEmergencyLinkMatches(index) {
+  const query = getEmergencyLinkQuery(index)
+  const candidates = eligibleLinkContacts.value
+  if (!query.trim()) return candidates.slice(0, 8)
+  return candidates.filter((contact) => matchesEmergencyLinkCandidate(contact, query)).slice(0, 8)
+}
+
+function getLinkedSourceContact(ec) {
+  const linkedId = String(ec?.linkedContactId ?? '')
+  if (!linkedId) return null
+  return contactsById.value.get(linkedId) ?? null
+}
+
+function getLinkedSourceLabel(ec) {
+  const source = getLinkedSourceContact(ec)
+  if (source) return getContactDisplayLabel(source)
+  return String(ec?.name ?? '').trim() || t('diffReview.emptyValue')
+}
+
+function clonePhoneEntriesWithFreshIds(phones) {
+  const source = Array.isArray(phones) ? phones : []
+  return source.map((phone) => ({
+    id: generateUuidV7(),
+    label: String(phone?.label ?? ''),
+    countryCode: normalizeCountryCode(phone?.countryCode, defaultCountryCode.value),
+    number: String(phone?.number ?? ''),
+  }))
+}
+
+function getPrimaryEmailAddress(contact) {
+  if (!contact || !Array.isArray(contact.emails)) return ''
+  for (const email of contact.emails) {
+    const address = String(email?.address ?? '').trim()
+    if (address && buildMailtoLink(address)) return address
+  }
+  return ''
+}
+
+function snapshotFromSourceContact(sourceContact) {
+  return {
+    name: getContactDisplayLabel(sourceContact),
+    email: getPrimaryEmailAddress(sourceContact),
+    phones: clonePhoneEntriesWithFreshIds(sourceContact?.phones),
+  }
+}
 
 /**
  * Loads tags/contacts as needed and initializes form state from session draft or stored contact.
@@ -95,6 +219,12 @@ async function initFormState() {
       })
     }
 
+    if (!contactsStore.hasLoaded) {
+      await contactsStore.loadContacts().catch(() => {
+        // Error banner handled by useContactsStore
+      })
+    }
+
     const draft = loadDraft()
 
     if (!isEditing.value) {
@@ -106,13 +236,8 @@ async function initFormState() {
         form.value = createEmptyContactForm(defaultCountryCode.value)
       }
       ensureMinimumEntries(form.value)
+      syncEmergencyLinkQueries()
       return
-    }
-
-    if (!contactsStore.hasLoaded) {
-      await contactsStore.loadContacts().catch(() => {
-        // Error banner handled by useContactsStore
-      })
     }
 
     const existing = contactsStore.contacts.find((item) => item.id === props.id)
@@ -126,6 +251,7 @@ async function initFormState() {
       form.value = createEmptyContactForm(defaultCountryCode.value)
     }
     ensureMinimumEntries(form.value)
+    syncEmergencyLinkQueries()
   } finally {
     await nextTick()
     isHydrating.value = false
@@ -197,6 +323,7 @@ function toggleTag(tag) {
  */
 function addEmergencyContact() {
   form.value.emergencyContacts.push(createEmptyEmergencyContact(defaultCountryCode.value))
+  emergencyLinkQueries.value = [...emergencyLinkQueries.value, '']
 }
 
 /**
@@ -205,8 +332,10 @@ function addEmergencyContact() {
  */
 function removeEmergencyContact(index) {
   form.value.emergencyContacts.splice(index, 1)
+  emergencyLinkQueries.value.splice(index, 1)
   if (form.value.emergencyContacts.length === 0) {
     form.value.emergencyContacts.push(createEmptyEmergencyContact(defaultCountryCode.value))
+    emergencyLinkQueries.value = ['']
   }
 }
 
@@ -231,6 +360,33 @@ function removeEmergencyPhone(ecIndex, phoneIndex) {
   target.phones.splice(phoneIndex, 1)
   if (target.phones.length === 0) {
     target.phones.push(createEmptyPhoneEntry(defaultCountryCode.value))
+  }
+}
+
+function isEmergencyLinked(ec) {
+  return Boolean(String(ec?.linkedContactId ?? '').trim())
+}
+
+function linkEmergencyContact(ecIndex, sourceContactId) {
+  const ec = form.value.emergencyContacts[ecIndex]
+  const source = contactsById.value.get(String(sourceContactId ?? ''))
+  if (!ec || !source) return
+  if (isEditing.value && props.id && source.id === props.id) return
+
+  const snapshot = snapshotFromSourceContact(source)
+  ec.linkedContactId = source.id
+  ec.name = snapshot.name
+  ec.email = snapshot.email
+  ec.phones = snapshot.phones.length > 0 ? snapshot.phones : [createEmptyPhoneEntry(defaultCountryCode.value)]
+  clearEmergencyLinkQuery(ecIndex)
+}
+
+function unlinkEmergencyContact(ecIndex) {
+  const ec = form.value.emergencyContacts[ecIndex]
+  if (!ec) return
+  ec.linkedContactId = ''
+  if (!Array.isArray(ec.phones) || ec.phones.length === 0) {
+    ec.phones = [createEmptyPhoneEntry(defaultCountryCode.value)]
   }
 }
 
@@ -266,14 +422,35 @@ function buildSavePayload(raw) {
       address: String(e?.address ?? '').trim(),
     }))
 
+  const sourceContactsById = buildContactsById(contactsStore.contacts)
   const cleanEmergencyContacts = (Array.isArray(raw.emergencyContacts) ? raw.emergencyContacts : [])
-    .map((ec) => ({
-      id: typeof ec?.id === 'string' && ec.id ? ec.id : generateUuidV7(),
-      name: String(ec?.name ?? '').trim(),
-      relationship: String(ec?.relationship ?? '').trim(),
-      email: String(ec?.email ?? '').trim(),
-      phones: cleanPhones(Array.isArray(ec?.phones) ? ec.phones : []),
-    }))
+    .map((ec) => {
+      const rawLinkedId = String(ec?.linkedContactId ?? '').trim()
+      const linkedId = rawLinkedId && !(isEditing.value && rawLinkedId === props.id) ? rawLinkedId : ''
+      const source = linkedId ? sourceContactsById.get(linkedId) : null
+
+      if (linkedId && source) {
+        const snapshot = snapshotFromSourceContact(source)
+        return {
+          id: typeof ec?.id === 'string' && ec.id ? ec.id : generateUuidV7(),
+          linkedContactId: linkedId,
+          name: snapshot.name,
+          relationship: String(ec?.relationship ?? '').trim(),
+          email: snapshot.email,
+          phones: snapshot.phones,
+        }
+      }
+
+      // Missing linked source or manual entry: keep snapshot/manual values and clear broken link.
+      return {
+        id: typeof ec?.id === 'string' && ec.id ? ec.id : generateUuidV7(),
+        linkedContactId: '',
+        name: String(ec?.name ?? '').trim(),
+        relationship: String(ec?.relationship ?? '').trim(),
+        email: String(ec?.email ?? '').trim(),
+        phones: cleanPhones(Array.isArray(ec?.phones) ? ec.phones : []),
+      }
+    })
     .filter((ec) => ec.name || ec.relationship || ec.email || ec.phones.length > 0)
 
   const officialTagSet = new Set(tagsStore.tags.map(normalizeTagKey))
@@ -710,6 +887,53 @@ onMounted(() => {
               </button>
             </div>
 
+            <div class="field-group">
+              <label :for="`ec-link-${ec.id}`" class="field-label">
+                {{ t('contactForm.linkExistingLabel') }}
+              </label>
+              <input
+                :id="`ec-link-${ec.id}`"
+                :value="getEmergencyLinkQuery(ecIndex)"
+                type="search"
+                class="input"
+                :placeholder="t('contactForm.linkExistingPlaceholder')"
+                @input="setEmergencyLinkQuery(ecIndex, $event.target.value)"
+              />
+
+              <div v-if="getEmergencyLinkQuery(ecIndex).trim()" class="link-results" role="listbox">
+                <button
+                  v-for="candidate in getEmergencyLinkMatches(ecIndex)"
+                  :key="candidate.id"
+                  type="button"
+                  class="link-result-btn"
+                  @click="linkEmergencyContact(ecIndex, candidate.id)"
+                >
+                  <span class="link-result-btn__name">{{ getContactDisplayLabel(candidate) }}</span>
+                  <span v-if="getContactMeta(candidate)" class="link-result-btn__meta">
+                    {{ getContactMeta(candidate) }}
+                  </span>
+                </button>
+                <p v-if="getEmergencyLinkMatches(ecIndex).length === 0" class="field-hint">
+                  {{ t('contactForm.linkNoMatches') }}
+                </p>
+              </div>
+              <p v-else-if="eligibleLinkContacts.length === 0" class="field-hint">
+                {{ t('contactForm.linkNoContacts') }}
+              </p>
+
+              <div v-if="isEmergencyLinked(ec)" class="linked-badge-row">
+                <span class="badge tag-pill--accent">
+                  {{ t('contactForm.linkedToLabel', { name: getLinkedSourceLabel(ec) }) }}
+                </span>
+                <button type="button" class="btn btn-ghost btn-sm" @click="unlinkEmergencyContact(ecIndex)">
+                  {{ t('contactForm.unlinkButton') }}
+                </button>
+              </div>
+              <p v-if="isEmergencyLinked(ec)" class="field-hint">
+                {{ t('contactForm.linkedManagedHint') }}
+              </p>
+            </div>
+
             <div class="form-grid form-grid--3">
               <div class="field-group">
                 <label :for="`ec-name-${ec.id}`" class="field-label">
@@ -721,6 +945,8 @@ onMounted(() => {
                   type="text"
                   class="input"
                   :placeholder="t('contactForm.emergencyNamePlaceholder')"
+                  :disabled="isEmergencyLinked(ec)"
+                  :readonly="isEmergencyLinked(ec)"
                 />
               </div>
 
@@ -747,6 +973,8 @@ onMounted(() => {
                   type="email"
                   class="input"
                   :placeholder="t('contactForm.emailAddressPlaceholder')"
+                  :disabled="isEmergencyLinked(ec)"
+                  :readonly="isEmergencyLinked(ec)"
                 />
               </div>
             </div>
@@ -756,24 +984,43 @@ onMounted(() => {
                 <span class="field-label">{{ t('contactForm.emergencyPhonesLabel') }}</span>
               </div>
 
-              <PhoneEntryRow
-                v-for="(ecPhone, phoneIndex) in ec.phones"
-                :key="ecPhone.id"
-                v-model:country-code="ecPhone.countryCode"
-                v-model:number="ecPhone.number"
-                v-model:label="ecPhone.label"
-                :entry-id="`ec-${ecPhone.id}`"
-                :default-country-code="defaultCountryCode"
-                @remove="removeEmergencyPhone(ecIndex, phoneIndex)"
-              />
+              <template v-if="isEmergencyLinked(ec)">
+                <div class="linked-phones-list">
+                  <div
+                    v-for="(ecPhone, phoneIndex) in ec.phones"
+                    :key="ecPhone.id || `${ec.id}-phone-${phoneIndex}`"
+                    class="linked-phone-row"
+                  >
+                    <span class="linked-phone-row__number">
+                      {{ formatPhoneDisplay(ecPhone, defaultCountryCode) || ecPhone.number || t('diffReview.emptyValue') }}
+                    </span>
+                    <span v-if="ecPhone.label" class="detail-row__label">{{ ecPhone.label }}</span>
+                  </div>
+                  <p v-if="!ec.phones || ec.phones.length === 0" class="field-hint">
+                    {{ t('diffReview.emptyValue') }}
+                  </p>
+                </div>
+              </template>
+              <template v-else>
+                <PhoneEntryRow
+                  v-for="(ecPhone, phoneIndex) in ec.phones"
+                  :key="ecPhone.id"
+                  v-model:country-code="ecPhone.countryCode"
+                  v-model:number="ecPhone.number"
+                  v-model:label="ecPhone.label"
+                  :entry-id="`ec-${ecPhone.id}`"
+                  :default-country-code="defaultCountryCode"
+                  @remove="removeEmergencyPhone(ecIndex, phoneIndex)"
+                />
 
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm repeater-add-btn"
-                @click="addEmergencyPhone(ecIndex)"
-              >
-                + {{ t('contactForm.addAnotherPhoneButton') }}
-              </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm repeater-add-btn"
+                  @click="addEmergencyPhone(ecIndex)"
+                >
+                  + {{ t('contactForm.addAnotherPhoneButton') }}
+                </button>
+              </template>
             </div>
           </div>
         </div>
@@ -809,3 +1056,64 @@ onMounted(() => {
     />
   </section>
 </template>
+
+<style scoped>
+.link-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.link-result-btn {
+  width: 100%;
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  color: inherit;
+  cursor: pointer;
+}
+
+.link-result-btn:hover {
+  border-color: var(--accent-color);
+}
+
+.link-result-btn__name {
+  display: block;
+  font-weight: 600;
+}
+
+.link-result-btn__meta {
+  display: block;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
+.linked-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.linked-phones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.linked-phone-row {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+}
+
+.linked-phone-row__number {
+  display: block;
+}
+</style>

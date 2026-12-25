@@ -580,6 +580,83 @@
   border-top: 1px solid var(--border-color);
 }
 
+.link-results {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: var(--space-1);
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.link-result-btn {
+  width: 100%;
+  min-height: var(--touch-target-min);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  border-radius: var(--radius-sm);
+  color: var(--text-color);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.link-result-btn:hover {
+  background-color: var(--surface-hover);
+}
+
+.link-result-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 1px;
+}
+
+.link-result-btn__name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.link-result-btn__meta {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.linked-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.linked-phones-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.linked-phone-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background-color: var(--surface-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.linked-phone-row__number {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
 /* Online Leaflet Map Picker Modal (MapPickerModal.vue) */
 .map-picker-dialog {
   max-width: 760px;

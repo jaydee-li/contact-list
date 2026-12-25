@@ -19,6 +19,7 @@ import {
   downloadCsv,
   formatCsvExportFilename,
 } from '../services/csvExportService.js'
+import { buildContactsById } from '../utils/emergencyContactResolver.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { useTagsStore } from '../stores/useTagsStore.js'
 import { formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
@@ -246,6 +247,7 @@ function handleCsvExportDownload() {
     selectedFieldKeys: selectedCsvFieldKeys.value,
     headerLabelByKey,
     locale: locale.value,
+    contactsById: buildContactsById(contactsStore.contacts),
   })
   const filename = formatCsvExportFilename()
   downloadCsv(csv, filename)

@@ -15,6 +15,7 @@ import {
   formatTagLabel,
   normalizeTagKey,
 } from '../utils/contactSearch.js'
+import { buildContactsById } from '../utils/emergencyContactResolver.js'
 
 const router = useRouter()
 const { t } = useI18n()
@@ -46,11 +47,14 @@ const tagStats = computed(() => {
   return { counts, untagged }
 })
 
+const contactsById = computed(() => buildContactsById(contactsStore.contacts))
+
 const filteredContacts = computed(() => {
   const matched = filterContacts(
     contactsStore.contacts,
     uiStore.searchQuery,
     uiStore.selectedTagFilter,
+    { contactsById: contactsById.value },
   )
   return matched
     .slice()

@@ -64,6 +64,7 @@ function cloneEmailEntry(email) {
 function cloneEmergencyContact(ec) {
   return {
     id: String(ec?.id ?? ''),
+    linkedContactId: String(ec?.linkedContactId ?? ''),
     name: String(ec?.name ?? ''),
     relationship: String(ec?.relationship ?? ''),
     email: String(ec?.email ?? ''),
