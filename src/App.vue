@@ -23,7 +23,7 @@ const {
   closeIosGuide,
 } = usePwaInstall()
 
-const { needRefresh, offlineReady, applyUpdate, closeUpdatePrompt } = usePwaUpdate()
+const { needRefresh, applyUpdate, closeUpdatePrompt } = usePwaUpdate()
 
 async function handleInstall() {
   if (isIos.value) {

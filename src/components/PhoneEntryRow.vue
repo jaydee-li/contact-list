@@ -19,9 +19,21 @@ const props = defineProps({
     type: String,
     default: '670',
   },
+  showMoveControls: {
+    type: Boolean,
+    default: false,
+  },
+  canMoveUp: {
+    type: Boolean,
+    default: false,
+  },
+  canMoveDown: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['remove'])
+const emit = defineEmits(['remove', 'move-up', 'move-down'])
 
 const countryCode = defineModel('countryCode', { type: String, default: '670' })
 const number = defineModel('number', { type: String, default: '' })
@@ -103,7 +115,10 @@ function commitCustomCode() {
 </script>
 
 <template>
-  <div class="phone-input-row" :class="{ 'phone-input-row--custom-cc': isCustomSelected }">
+  <div
+    class="phone-input-row"
+    :class="{ 'phone-input-row--custom-cc': isCustomSelected, 'phone-input-row--reorderable': showMoveControls }"
+  >
     <div class="field-group">
       <label :for="`phone-cc-${entryId}`" class="field-label">
         {{ t('contactForm.countryCodeLabel') }}
@@ -165,8 +180,32 @@ function commitCustomCode() {
       />
     </div>
 
-    <button type="button" class="btn btn-danger-outline btn-sm" @click="emit('remove')">
-      {{ t('contactForm.removeButton') }}
-    </button>
+    <div class="phone-entry-row__actions">
+      <button
+        v-if="showMoveControls"
+        type="button"
+        class="btn btn-secondary btn-sm btn-icon"
+        :disabled="!canMoveUp"
+        :aria-label="t('contactForm.moveUpAria', { item: t('contactForm.phoneNumberLabel') })"
+        :title="t('contactForm.moveUp')"
+        @click="emit('move-up')"
+      >
+        <span aria-hidden="true">↑</span>
+      </button>
+      <button
+        v-if="showMoveControls"
+        type="button"
+        class="btn btn-secondary btn-sm btn-icon"
+        :disabled="!canMoveDown"
+        :aria-label="t('contactForm.moveDownAria', { item: t('contactForm.phoneNumberLabel') })"
+        :title="t('contactForm.moveDown')"
+        @click="emit('move-down')"
+      >
+        <span aria-hidden="true">↓</span>
+      </button>
+      <button type="button" class="btn btn-danger-outline btn-sm" @click="emit('remove')">
+        {{ t('contactForm.removeButton') }}
+      </button>
+    </div>
   </div>
 </template>

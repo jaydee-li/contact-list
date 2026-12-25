@@ -572,6 +572,92 @@ describe('ContactFormView', () => {
     expect(wrapper.findAll('button').find((b) => b.text() === 'Pick on Map')).toBeDefined()
   })
 
+  it('reorders phones, emails, and emergency contacts (and keeps emergency link query aligned)', async () => {
+    mockDb.contacts.push({
+      id: '018f0000-0000-7000-8000-000000000002',
+      updatedAt: '018f0000-0000-7000-8000-000000000020',
+      displayName: 'Ana Source',
+      firstName: 'Ana',
+      middleName: '',
+      lastName: 'Source',
+      dateOfBirth: '',
+      phones: [{ id: 'p2', label: 'Mobile', countryCode: '670', number: '70001111' }],
+      emails: [{ id: 'e2', label: 'Work', address: 'ana.source@example.com' }],
+      address: '',
+      gpsCoordinates: '',
+      medicalNotes: '',
+      additionalNotes: '',
+      tags: [],
+      emergencyContacts: [],
+    })
+
+    const { wrapper } = await mountContactForm()
+    const contactsStore = useContactsStore()
+
+    await wrapper.find('#contact-display-name').setValue('Ordered Contact')
+
+    // Primary phones: fill first, add second, reorder so second becomes first.
+    const phoneNumberInputs = () => wrapper.findAll('input[placeholder="e.g., 7723 4567"]')
+    await phoneNumberInputs()[0].setValue('1111')
+    const addPhoneButtons = () => wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone'))
+    await addPhoneButtons()[0].trigger('click') // primary add phone
+    await flushPromises()
+    await phoneNumberInputs()[0 + 1].setValue('2222') // new primary phone row (second overall is first emergency until index shifts)
+    // After add, primary phone inputs are first two.
+    // Reorder primary phone 2 up.
+    const movePhoneUpButtons = () => wrapper.findAll('button[aria-label="Move Phone Number up"]')
+    // First primary phone up is disabled; second primary phone is enabled (index 1 in visible list includes emergency phones too? only visible where showMoveControls true)
+    await movePhoneUpButtons()[1].trigger('click')
+    await flushPromises()
+    const primaryPhones = phoneNumberInputs().slice(0, 2).map((i) => i.element.value)
+    expect(primaryPhones).toEqual(['2222', '1111'])
+
+    // Emails: fill first, add second, reorder.
+    const emailInputs = () => wrapper.findAll('input[type="email"]')
+    // emailInputs includes emergency email too (last one is emergency email)
+    await emailInputs()[0].setValue('first@example.com')
+    await wrapper.findAll('button').find((b) => b.text().includes('Add Another Email')).trigger('click')
+    await flushPromises()
+    const emailInputsAfterAdd = wrapper.findAll('input[type="email"]')
+    await emailInputsAfterAdd[1].setValue('second@example.com')
+    const moveEmailDown = wrapper.findAll('button[aria-label="Move Email Address down"]')[0]
+    await moveEmailDown.trigger('click')
+    await flushPromises()
+    const primaryEmailValues = wrapper.findAll('input[type="email"]').slice(0, 2).map((i) => i.element.value)
+    expect(primaryEmailValues).toEqual(['second@example.com', 'first@example.com'])
+
+    // Emergency contacts: add a second card, link second card to Ana Source, then move it up.
+    await wrapper.findAll('button').find((b) => b.text().includes('Add Another Emergency Contact')).trigger('click')
+    await flushPromises()
+    const linkInputs = wrapper.findAll('input[placeholder="Search contacts by name, phone, or email..."]')
+    expect(linkInputs).toHaveLength(2)
+    await linkInputs[1].setValue('Ana')
+    await flushPromises()
+    const anaResult = wrapper.findAll('.link-result-btn').find((b) => b.text().includes('Ana Source'))
+    await anaResult.trigger('click')
+    await flushPromises()
+    // Move emergency contact #2 up.
+    const moveEcUpButtons = wrapper.findAll('button').filter((b) => b.attributes('aria-label')?.startsWith('Move Emergency Contact #2 up'))
+    expect(moveEcUpButtons.length).toBe(1)
+    await moveEcUpButtons[0].trigger('click')
+    await flushPromises()
+
+    // After reorder, linked card should now be first and still linked.
+    expect(wrapper.text()).toContain('Linked to Ana Source')
+    const firstEcName = wrapper.findAll('input[placeholder="e.g., Jose Soares"]')[0]
+    expect(firstEcName.element.value).toBe('Ana Source')
+    expect(firstEcName.attributes('disabled')).toBeDefined()
+
+    await wrapper.find('form.contact-form').trigger('submit')
+    await flushPromises()
+
+    const saved = contactsStore.contacts.find((c) => c.displayName === 'Ordered Contact')
+    expect(saved.phones.map((p) => p.number)).toEqual(['2222', '1111'])
+    expect(saved.emails.map((e) => e.address)).toEqual(['second@example.com', 'first@example.com'])
+    expect(saved.emergencyContacts[0].linkedContactId).toBe('018f0000-0000-7000-8000-000000000002')
+    expect(saved.emergencyContacts[0].name).toBe('Ana Source')
+  })
+
   it('retains form state and draft when Localbase save fails', async () => {
     mockDb.failNextSave = true
     const { wrapper, router } = await mountContactForm()

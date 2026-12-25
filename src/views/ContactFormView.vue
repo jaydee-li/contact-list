@@ -259,6 +259,24 @@ async function initFormState() {
 }
 
 /**
+ * Moves an item within an array by one position.
+ * @template T
+ * @param {T[]} list
+ * @param {number} fromIndex
+ * @param {number} toIndex
+ * @returns {boolean}
+ */
+function moveArrayItem(list, fromIndex, toIndex) {
+  if (!Array.isArray(list)) return false
+  if (fromIndex < 0 || fromIndex >= list.length) return false
+  if (toIndex < 0 || toIndex >= list.length) return false
+  if (fromIndex === toIndex) return false
+  const [item] = list.splice(fromIndex, 1)
+  list.splice(toIndex, 0, item)
+  return true
+}
+
+/**
  * Adds a new phone entry to the primary contact using the default country code.
  */
 function addPhone() {
@@ -274,6 +292,10 @@ function removePhone(index) {
   if (form.value.phones.length === 0) {
     form.value.phones.push(createEmptyPhoneEntry(defaultCountryCode.value))
   }
+}
+
+function movePhone(index, direction) {
+  moveArrayItem(form.value.phones, index, index + direction)
 }
 
 /**
@@ -292,6 +314,10 @@ function removeEmail(index) {
   if (form.value.emails.length === 0) {
     form.value.emails.push(createEmptyEmailEntry())
   }
+}
+
+function moveEmail(index, direction) {
+  moveArrayItem(form.value.emails, index, index + direction)
 }
 
 /**
@@ -339,6 +365,13 @@ function removeEmergencyContact(index) {
   }
 }
 
+function moveEmergencyContact(index, direction) {
+  const moved = moveArrayItem(form.value.emergencyContacts, index, index + direction)
+  if (moved) {
+    moveArrayItem(emergencyLinkQueries.value, index, index + direction)
+  }
+}
+
 /**
  * Adds a phone row inside a specific emergency contact.
  * @param {number} ecIndex
@@ -361,6 +394,12 @@ function removeEmergencyPhone(ecIndex, phoneIndex) {
   if (target.phones.length === 0) {
     target.phones.push(createEmptyPhoneEntry(defaultCountryCode.value))
   }
+}
+
+function moveEmergencyPhone(ecIndex, phoneIndex, direction) {
+  const target = form.value.emergencyContacts[ecIndex]
+  if (!target || !Array.isArray(target.phones)) return
+  moveArrayItem(target.phones, phoneIndex, phoneIndex + direction)
 }
 
 function isEmergencyLinked(ec) {
@@ -673,6 +712,9 @@ onMounted(() => {
             {{ t('contactForm.phonesTitle') }}
           </h2>
         </div>
+        <p v-if="form.phones.length > 1" class="field-hint">
+          {{ t('contactForm.primaryPhoneHint') }}
+        </p>
 
         <div class="repeater-list">
           <div v-for="(phone, index) in form.phones" :key="phone.id" class="repeater-item">
@@ -682,7 +724,12 @@ onMounted(() => {
               v-model:label="phone.label"
               :entry-id="phone.id"
               :default-country-code="defaultCountryCode"
+              :show-move-controls="form.phones.length > 1"
+              :can-move-up="index > 0"
+              :can-move-down="index < form.phones.length - 1"
               @remove="removePhone(index)"
+              @move-up="movePhone(index, -1)"
+              @move-down="movePhone(index, 1)"
             />
           </div>
         </div>
@@ -729,13 +776,37 @@ onMounted(() => {
                 />
               </div>
 
-              <button
-                type="button"
-                class="btn btn-danger-outline btn-sm"
-                @click="removeEmail(index)"
-              >
-                {{ t('contactForm.removeButton') }}
-              </button>
+              <div class="repeater-item__actions">
+                <button
+                  v-if="form.emails.length > 1"
+                  type="button"
+                  class="btn btn-secondary btn-sm btn-icon"
+                  :disabled="index === 0"
+                  :aria-label="t('contactForm.moveUpAria', { item: t('contactForm.emailAddressLabel') })"
+                  :title="t('contactForm.moveUp')"
+                  @click="moveEmail(index, -1)"
+                >
+                  <span aria-hidden="true">↑</span>
+                </button>
+                <button
+                  v-if="form.emails.length > 1"
+                  type="button"
+                  class="btn btn-secondary btn-sm btn-icon"
+                  :disabled="index === form.emails.length - 1"
+                  :aria-label="t('contactForm.moveDownAria', { item: t('contactForm.emailAddressLabel') })"
+                  :title="t('contactForm.moveDown')"
+                  @click="moveEmail(index, 1)"
+                >
+                  <span aria-hidden="true">↓</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger-outline btn-sm"
+                  @click="removeEmail(index)"
+                >
+                  {{ t('contactForm.removeButton') }}
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -878,13 +949,37 @@ onMounted(() => {
           >
             <div class="emergency-item-header">
               <strong>{{ t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) }}</strong>
-              <button
-                type="button"
-                class="btn btn-danger-outline btn-sm"
-                @click="removeEmergencyContact(ecIndex)"
-              >
-                {{ t('contactForm.removeButton') }}
-              </button>
+              <div class="repeater-item__actions">
+                <button
+                  v-if="form.emergencyContacts.length > 1"
+                  type="button"
+                  class="btn btn-secondary btn-sm btn-icon"
+                  :disabled="ecIndex === 0"
+                  :aria-label="t('contactForm.moveUpAria', { item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) })"
+                  :title="t('contactForm.moveUp')"
+                  @click="moveEmergencyContact(ecIndex, -1)"
+                >
+                  <span aria-hidden="true">↑</span>
+                </button>
+                <button
+                  v-if="form.emergencyContacts.length > 1"
+                  type="button"
+                  class="btn btn-secondary btn-sm btn-icon"
+                  :disabled="ecIndex === form.emergencyContacts.length - 1"
+                  :aria-label="t('contactForm.moveDownAria', { item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) })"
+                  :title="t('contactForm.moveDown')"
+                  @click="moveEmergencyContact(ecIndex, 1)"
+                >
+                  <span aria-hidden="true">↓</span>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger-outline btn-sm"
+                  @click="removeEmergencyContact(ecIndex)"
+                >
+                  {{ t('contactForm.removeButton') }}
+                </button>
+              </div>
             </div>
 
             <div class="field-group">
@@ -1010,7 +1105,12 @@ onMounted(() => {
                   v-model:label="ecPhone.label"
                   :entry-id="`ec-${ecPhone.id}`"
                   :default-country-code="defaultCountryCode"
+                  :show-move-controls="ec.phones.length > 1"
+                  :can-move-up="phoneIndex > 0"
+                  :can-move-down="phoneIndex < ec.phones.length - 1"
                   @remove="removeEmergencyPhone(ecIndex, phoneIndex)"
+                  @move-up="moveEmergencyPhone(ecIndex, phoneIndex, -1)"
+                  @move-down="moveEmergencyPhone(ecIndex, phoneIndex, 1)"
                 />
 
                 <button
