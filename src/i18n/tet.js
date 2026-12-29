@@ -83,8 +83,8 @@ export default {
     tutorials: {
       showWelcomeAgain: 'Hatudu fali mensajen benvindu',
       overview: {
-        label: 'Vizualizasaun Jerál App',
-        description: 'Matadalan badak ho hakat 5 atu hatudu tab prinsipal sira no saida mak sira halo.',
+        label: 'Tutoriál Jerál ba Aplikasaun',
+        description: 'Matadalan badak ho hakat balu atu hatudu tab prinsipal sira no saida mak sira halo.',
       },
       addContact: {
         label: 'Aumenta Kontaktu',

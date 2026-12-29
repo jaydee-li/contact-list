@@ -84,7 +84,7 @@ export default {
       showWelcomeAgain: 'Show welcome again',
       overview: {
         label: 'App Overview',
-        description: 'A quick 5-step tour of the main tabs and what each one does.',
+        description: 'A few quick steps tour of the main tabs and what each one does.',
       },
       addContact: {
         label: 'Add a Contact',
