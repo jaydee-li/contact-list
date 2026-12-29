@@ -60,7 +60,7 @@ async function handleInstall() {
     </main>
 
     <InstallToast
-      :show="showInstallToast"
+      :show="showInstallToast && !needRefresh"
       :is-ios="isIos"
       :can-prompt-install="canPromptInstall"
       @install="handleInstall"

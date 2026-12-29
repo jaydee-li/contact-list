@@ -568,9 +568,9 @@ export default {
     },
     update: {
       title: 'Update Available',
-      message: 'A new version is ready. Update now to get the latest fixes and offline files.',
+      message: 'A new version is ready. Restart the app to load the latest fixes and offline files.',
       offlineReady: 'App is ready for offline use.',
-      updateNow: 'Update Now',
+      updateNow: 'Restart & Update',
       later: 'Later',
     },
   },
