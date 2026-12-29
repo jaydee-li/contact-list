@@ -381,14 +381,14 @@ export default {
   },
   tutorials: {
     common: {
-      next: 'Oin',
+      next: 'Tuirmai',
       prev: 'Fila',
       done: 'Remata',
       close: 'Taka tutoriál',
       progress: '{current} husi {total}',
     },
     overview: {
-      title: 'Vizualizasaun Jerál App',
+      title: 'Informasaun Jerál kona-ba Aplikasaun',
       steps: {
         settings: {
           title: 'Hahu iha Konfigurasaun',
@@ -544,9 +544,9 @@ export default {
   firstRunTour: {
     title: 'Benvindu mai Aplikasaun Kontaktu Emerjénsia',
     message:
-      'Hakarak matadalan lalais? Ida-ne’e hatudu oinsá atu aumenta kontaktu, buka ema lalais, no halo backup. Ita bele taka iha tempu saida de’it.',
+      'Hakarak haree tutoriál kona-ba uza aplikasaun neʼe ka lae? Ida-ne’e hatudu oinsá atu aumenta kontaktu, buka ema lalais, no halo backup. Ita bele taka iha tempu saida de’it.',
     accept: 'Hahu Tutoriál',
-    dismiss: 'Agora lae',
+    dismiss: 'Tempu Seluk',
   },
 
   pwa: {
