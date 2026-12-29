@@ -423,7 +423,7 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <footer class="modal-footer">
+      <footer class="modal-footer" data-tour="contact-detail-actions">
         <button
           type="button"
           class="btn btn-danger-outline"
@@ -439,3 +439,4 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+

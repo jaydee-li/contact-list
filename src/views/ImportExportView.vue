@@ -443,7 +443,7 @@ onMounted(() => {
 
     <div class="transfer-grid">
       <!-- 1. JSON Backup Card (Export + Import) -->
-      <section class="form-section" aria-labelledby="json-card-title">
+      <section class="form-section" aria-labelledby="json-card-title" data-tour="json-card">
         <div>
           <h2 id="json-card-title" class="form-section__title">
             {{ t('transfer.jsonCardTitle') }}
@@ -451,7 +451,7 @@ onMounted(() => {
           <p class="field-hint">{{ t('transfer.jsonCardHint') }}</p>
         </div>
 
-        <div class="stack-sm">
+        <div class="stack-sm" data-tour="json-export">
           <h3 class="form-section__title">{{ t('transfer.exportTitle') }}</h3>
           <p class="field-hint">{{ t('transfer.exportHint') }}</p>
 
@@ -518,7 +518,7 @@ onMounted(() => {
 
         <hr class="section-divider" />
 
-        <div class="stack-sm">
+        <div class="stack-sm" data-tour="json-import">
           <div>
             <h3 class="form-section__title">{{ t('transfer.importTitle') }}</h3>
             <p class="field-hint">{{ t('transfer.importHint') }}</p>
@@ -529,7 +529,7 @@ onMounted(() => {
           </div>
 
           <div v-if="importStage === 'idle'" class="stack-sm">
-            <label for="import-json-input" class="import-dropzone" @dragover.prevent @drop.prevent="handleFileDrop">
+            <label for="import-json-input" class="import-dropzone" data-tour="json-import-file" @dragover.prevent @drop.prevent="handleFileDrop">
               <strong>{{ t('transfer.dropzoneTitle') }}</strong>
               <span class="field-hint">{{ t('transfer.dropzoneSubtitle') }}</span>
               <input id="import-json-input" ref="fileInputRef" type="file" accept=".json,application/json" class="sr-only" @change="handleFileInputChange" />
@@ -542,6 +542,7 @@ onMounted(() => {
               {{ t('transfer.fileSelected', { name: importFileName }) }}
             </span>
             <ImportDiffReview
+              data-tour="json-import-diff"
               :item="currentReviewItem"
               :current-index="reviewIndex"
               :total-count="importAnalysis?.modifiedContacts.length ?? 0"
@@ -560,7 +561,7 @@ onMounted(() => {
               <p class="field-hint">{{ t('transfer.summaryHint') }}</p>
             </div>
 
-            <div class="import-summary-grid">
+            <div class="import-summary-grid" data-tour="json-import-summary">
               <div class="summary-stat">
                 <span class="summary-stat__value">{{ importAnalysis.newContacts.length }}</span>
                 <span class="summary-stat__label">{{ t('transfer.statNew') }}</span>
@@ -594,7 +595,7 @@ onMounted(() => {
               <button type="button" class="btn btn-secondary" :disabled="isCommittingImport" @click="resetImportPipeline">
                 {{ t('transfer.cancelImportButton') }}
               </button>
-              <button type="button" class="btn btn-primary" :disabled="!hasCommitChanges || isCommittingImport" @click="confirmAndSaveImport">
+              <button type="button" class="btn btn-primary" data-tour="json-import-confirm" :disabled="!hasCommitChanges || isCommittingImport" @click="confirmAndSaveImport">
                 {{ isCommittingImport ? t('transfer.importingButton') : t('transfer.confirmImportButton') }}
               </button>
             </div>
@@ -603,7 +604,7 @@ onMounted(() => {
       </section>
 
       <!-- 2. CSV Export Card (separate scope + field selection) -->
-      <section class="form-section" aria-labelledby="csv-card-title">
+      <section class="form-section" aria-labelledby="csv-card-title" data-tour="csv-card">
         <div>
           <h2 id="csv-card-title" class="form-section__title">{{ t('transfer.csvCardTitle') }}</h2>
           <p class="field-hint">{{ t('transfer.csvCardHint') }}</p>
@@ -672,7 +673,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="checklist-scroll csv-columns-scroll" role="group" :aria-label="t('transfer.csvColumnsLabel')">
+          <div class="checklist-scroll csv-columns-scroll" role="group" :aria-label="t('transfer.csvColumnsLabel')" data-tour="csv-columns">
             <label v-for="field in CSV_EXPORT_FIELDS" :key="field.key" class="checklist-row">
               <input type="checkbox" class="checkbox-input" :value="field.key" :checked="selectedCsvFieldKeys.includes(field.key)" @change="toggleCsvField(field.key)" />
               <span>{{ t(field.labelKey) }}</span>
@@ -683,7 +684,7 @@ onMounted(() => {
         <p v-if="csvExportError" class="field-error" role="alert">{{ csvExportError }}</p>
         <div v-if="csvExportSuccess" class="badge badge--success" role="status">{{ csvExportSuccess }}</div>
 
-        <div class="row-wrap">
+        <div class="row-wrap" data-tour="csv-export">
           <button type="button" class="btn btn-primary" @click="handleCsvExportDownload">
             {{ t('transfer.csvExportButton') }}
           </button>
@@ -692,3 +693,5 @@ onMounted(() => {
     </div>
   </section>
 </template>
+
+

@@ -1,0 +1,154 @@
+/**
+ * tutorial.css — driver.js popover/overlay theming.
+ *
+ * Keeps guided tours readable in dark/light/custom themes and clear of the
+ * fixed bottom navigation on small screens. No contact/tag data behavior.
+ */
+
+.driver-popover.ocm-tour-popover {
+  font-family: var(--font-sans);
+  background-color: var(--surface-elevated);
+  color: var(--text-color);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  min-width: min(250px, calc(100vw - 1.5rem));
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: var(--space-4);
+}
+
+/* When clamped/shifted above the bottom nav, the arrow would point off-target. */
+.driver-popover.ocm-tour-popover.ocm-tour-popover--scrollable .driver-popover-arrow,
+.driver-popover.ocm-tour-popover.ocm-tour-popover--shifted .driver-popover-arrow {
+  display: none;
+}
+
+/* Keep footer buttons pinned and visible while the popover body scrolls. */
+.driver-popover.ocm-tour-popover.ocm-tour-popover--scrollable .driver-popover-footer {
+  position: sticky;
+  bottom: calc(-1 * var(--space-4));
+  z-index: 1;
+  margin-bottom: calc(-1 * var(--space-4));
+  padding-top: var(--space-2);
+  padding-bottom: var(--space-4);
+  background-color: var(--surface-elevated);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-title {
+  color: var(--text-color);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-description,
+.driver-popover.ocm-tour-popover .driver-popover-progress-text {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-progress-text {
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: var(--text-lg);
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-close-btn:hover,
+.driver-popover.ocm-tour-popover .driver-popover-close-btn:focus-visible {
+  color: var(--text-color);
+  background-color: var(--surface-hover);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-footer {
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-navigation-btns {
+  gap: var(--space-2);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-prev-btn,
+.driver-popover.ocm-tour-popover .driver-popover-next-btn,
+.driver-popover.ocm-tour-popover .driver-popover-footer .driver-popover-btn-disabled {
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  text-shadow: none;
+  opacity: 1;
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-prev-btn,
+.driver-popover.ocm-tour-popover .driver-popover-footer .driver-popover-btn-disabled {
+  background-color: var(--surface-color);
+  color: var(--text-muted);
+  border-color: var(--border-color);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-prev-btn:hover,
+.driver-popover.ocm-tour-popover .driver-popover-prev-btn:focus-visible {
+  background-color: var(--surface-hover);
+  color: var(--text-color);
+  border-color: var(--border-strong);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-next-btn {
+  background-color: var(--accent-color);
+  color: var(--accent-text);
+  border-color: var(--accent-color);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-next-btn:hover,
+.driver-popover.ocm-tour-popover .driver-popover-next-btn:focus-visible {
+  background-color: var(--accent-hover);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-prev-btn:focus-visible,
+.driver-popover.ocm-tour-popover .driver-popover-next-btn:focus-visible,
+.driver-popover.ocm-tour-popover .driver-popover-close-btn:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-arrow-side-left.driver-popover-arrow {
+  border-left-color: var(--surface-elevated);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-arrow-side-right.driver-popover-arrow {
+  border-right-color: var(--surface-elevated);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-arrow-side-top.driver-popover-arrow {
+  border-top-color: var(--surface-elevated);
+}
+
+.driver-popover.ocm-tour-popover .driver-popover-arrow-side-bottom.driver-popover-arrow {
+  border-bottom-color: var(--surface-elevated);
+}
+
+/* Keep highlighted targets visible above app surfaces but below the popover. */
+.driver-active-element {
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 640px) {
+  .driver-popover.ocm-tour-popover {
+    max-width: calc(100vw - 1.5rem);
+  }
+}

@@ -25,7 +25,7 @@ Add a **Tutorials** section near the top of **Settings** (before App Preferences
 | First-run action | **Start a Tutorial** starts the **App Overview** tour; **Not now** persists dismissal |
 | First-run flag storage | `ocm_*` key in `localStorage` via `src/services/settingsStorage.js`; **Reset App Settings clears it**; also a **"Show welcome again"** button in Tutorials section |
 | Completion tracking | **None** beyond the first-run prompt flag; no per-tour "Completed" badges |
-| App Overview length & order | **5 short steps, one per bottom tab**, in order: **Settings → Tags → Add Contact → Search → Backups** |
+| App Overview length & order | **5 core steps, one per bottom tab**, in order: **Settings → Tags → Add Contact → Search → Backups**, plus a conditional **Install for offline use** step in Settings when not standalone |
 | Tour controls | **Progress (`1 of N`) + Prev/Next + Done on all 5 tours** |
 | Mid-tour close (X / Escape) | **Stay on the current screen** (no forced navigation back to Settings) |
 | Empty app | **Home empty state** shows three buttons: tour to enter first contact, tour to import `.json`, or **Skip**. **No synthetic/sample data created** |
@@ -34,7 +34,7 @@ Add a **Tutorials** section near the top of **Settings** (before App Preferences
 | Missing tags in Add Contact tour | **Briefly point to the Tags tab** ("create tags first; your draft is auto-saved"), then return to form |
 | Copy tone | **Friendly & action-oriented**, short and encouraging |
 | Popover styling | **Follow active theme CSS vars** (dark/light/custom base color), not a fixed dark popover |
-| Import tour scope | **"Import Contacts to Start"** covers full flow: choose `.json` → pre-import summary → conflict diff review (Accept/Skip) → confirm & save; stays on Backups tab |
+| Import tour scope | **"Import Contacts to Start"** covers full flow in app order: choose `.json` → conflict diff review (Accept/Skip; skipped when no modified contacts) → pre-import summary → confirm & save; stays on Backups tab |
 | Backup & Restore scope | **Focus on exports** (JSON export scope + CSV columns/scope); only briefly mention import and point to "Import Contacts to Start" |
 | Find & Reach Someone (empty) | **Skip data-dependent steps with a tip** pointing to "Add a Contact" / "Import Contacts to Start" |
 | Home empty-state tour start | **Jump straight to `/add`** at the Display Name field (no extra Home intro step) |
@@ -84,12 +84,12 @@ Add a **Tutorials** section near the top of **Settings** (before App Preferences
   - Exports builder functions for the 5 tour ids: `overview`, `add-contact`, `find-contact`, `backup-restore`, `import-data` (user-facing title for `import-data`: **"Import Contacts to Start"**).
   - Every step's title/description comes from `t(...)` at runtime (localized `en`/`tet`), written in a **friendly, action-oriented tone**.
   - Steps target stable `data-tour="..."` selectors; metadata marks optional/conditional steps and, for `overview`, the route to navigate to.
-  - `overview`: **5 short steps, one per bottom tab in order Settings → Tags → Add Contact → Search → Backups** — the only cross-page tour. Accepting the first-run modal navigates to Settings first if needed, then walks this order.
+  - `overview`: **5 core steps, one per bottom tab in order Settings → Tags → Add Contact → Search → Backups** — the only cross-page tour. A conditional **Install for offline use** step appears after Settings only when the app is not running standalone. Accepting the first-run modal navigates to Settings first if needed, then walks this order.
   - The other four are **per-page tours** that highlight the current screen and (where helpful) tell the user which tab to open next.
   - `add-contact`: when no official tags exist, include a brief step pointing to the Tags tab ("create tags first; your draft is auto-saved"), then return to the form.
   - `find-contact`: if the directory is empty, skip quick-card/detail steps and show a friendly tip pointing to "Add a Contact" or "Import Contacts to Start".
   - `backup-restore`: focus on JSON export scope and CSV columns/scope; briefly mention import and point to "Import Contacts to Start" rather than repeating its steps.
-  - `import-data` (**"Import Contacts to Start"**): full import flow on the Backups tab — choose `.json` file → pre-import summary → conflict diff review (Accept/Skip) → confirm & save.
+  - `import-data` (**"Import Contacts to Start"**): full import flow on the Backups tab in app order — choose `.json` file → conflict diff review (Accept/Skip, skipped when no modified contacts) → pre-import summary → confirm & save, advancing automatically as the import stage changes.
 
 - `src/composables/useTutorial.js` (new)
   - Wraps `driver()` and exposes `startTutorial(id)`, `stopTutorial()`, `isRunning`, `activeTutorialId`.
@@ -159,39 +159,39 @@ Add `data-tour` hooks to stable elements (no behavior change):
 
 > **Execution rules:** Begin only after the user explicitly approves implementation. Every phase must leave the app building and working normally (`npm run build` passes; no half-wired controls, missing i18n keys, broken imports, or altered contact/tag records). **At the end of each phase, run the `@reviewer` subagent on the working-tree diff. Only mark its checkbox `[x]` if `@reviewer` passes.** If it fails, record the reason and a suggested adjustment in the review log below, keep the box `[ ]`, apply the fix, and re-run `@reviewer`. Step 7 is gated by `@test-writer`; any fixes it triggers must be re-checked with `@reviewer` before ticking.
 
-- [ ] **Step 1 — Invisible groundwork: i18n copy, `data-tour` anchors, first-run flag storage**
+- [x] **Step 1 — Invisible groundwork: i18n copy, `data-tour` anchors, first-run flag storage**
   - Add all EN + first-pass Tetun Dili copy to `src/i18n/en.js` and `src/i18n/tet.js` (`settings.tutorials*`, `tutorials.common.*`, `tutorials.<tourId>.steps.*`, `firstRunTour.*`, `home.emptyOnboarding.*`).
   - Add every `data-tour="..."` hook listed in section 6 to stable DOM elements (attributes only, no handler/layout changes).
   - Add `ocm_first_run_tour_prompt_seen` getter/setter/clear to `src/services/settingsStorage.js` and include it in `resetAllSettings()`; no UI calls it yet.
   - *Non-breaking because:* keys are unused, attributes are inert, and the new storage helper is uncalled; no visible UI, navigation, or IndexedDB behavior changes.
   - *Gate:* `@reviewer` verifies `npm run build`, EN/TET key parity, unique/stable `data-tour` selectors, and that `resetAllSettings()` clears only `ocm_*` keys.
 
-- [ ] **Step 2 — Tutorial engine & theme styling (inert, no UI entry points)**
+- [x] **Step 2 — Tutorial engine & theme styling (inert, no UI entry points)**
   - **`driver.js` is already installed in `package.json` (`^1.14.0`) — no package install in this step.**
   - Import `driver.js/dist/driver.css` in `src/main.js`; add `src/assets/tutorial.css` (popover/overlay CSS-var overrides + mobile bottom-nav clearance) imported via `src/assets/main.css`.
   - Create `src/tutorials/definitions.js` (5 localized tour builders, `data-tour` targets, optional/conditional step metadata, overview route order **Settings → Tags → Add Contact → Search → Backups**) and `src/composables/useTutorial.js` (driver wrapper: `1 of N` progress, localized Prev/Next/Done/Close, cross-page `router.push` + `nextTick` + target-ready wait, conditional-step skipping, cleanup, mid-tour close stays on current screen, zero data mutation).
   - *Non-breaking because:* no screen imports or starts the engine yet; CSS scopes to driver classes only; PWA `registerType: 'prompt'` and precache config unchanged.
   - *Gate:* `@reviewer` verifies `npm run build`, `driver.js` bundled locally (no CDN/runtime network calls), no contact/tag mutation in engine code, no service-worker changes.
 
-- [ ] **Step 3 — First-run welcome modal & persistence**
+- [x] **Step 3 — First-run welcome modal & persistence**
   - Create `src/components/FirstRunTourModal.vue` (accessible dialog, theme CSS vars, Escape handling, **Start a Tutorial / Not now**) and mount in `src/App.vue`; show once per install via the Step 1 flag regardless of contacts.
   - Accept → persist flag, close, navigate to Settings if needed, `startTutorial('overview')`; Dismiss → persist flag, close.
   - *Non-breaking because:* depends only on Steps 1–2; adds no layout changes to existing screens and leaves all normal app flows usable after dismissal.
   - *Gate:* `@reviewer` verifies localized copy, once-per-install behavior, no double tour start, no contact/tag mutation, and `npm run build`.
 
-- [ ] **Step 4 — Settings Tutorials section (all 5 tours launchable)**
+- [x] **Step 4 — Settings Tutorials section (all 5 tours launchable)**
   - Insert the Tutorials card at the top of `src/views/SettingsView.vue`, before App Preferences: 5 title + one-line description buttons, **Show welcome again**, and disabling while a tour is running.
   - Ensure **Delete All Local Data** also clears the first-run flag (Reset App Settings already does from Step 1), leaving its IndexedDB + sessionStorage wipe behavior unchanged.
   - *Non-breaking because:* additive section only; existing Settings controls, install/update flows, and reset actions keep their behavior.
   - *Gate:* `@reviewer` verifies all 5 tour ids wired, `Show welcome again` reopens the modal, double-start guarded, both resets correct, and `npm run build`.
 
-- [ ] **Step 5 — Home empty-state onboarding**
+- [x] **Step 5 — Home empty-state onboarding**
   - Enhance the `contactsStore.contacts.length === 0` branch in `src/views/HomeView.vue` with three buttons inside the existing empty-state card alongside "Add Contact": tour first contact (`/add` + `startTutorial('add-contact')` at Display Name), tour `.json` import (`/transfer` + `startTutorial('import-data')`), and **Skip** (in-memory ref, session only).
   - *Non-breaking because:* only the empty-directory branch changes; populated Home is untouched; no synthetic/sample contact or tag data is created; no new `localStorage` key.
   - *Gate:* `@reviewer` verifies correct routes/tour ids, session-only Skip, zero synthetic data, and `npm run build`.
 
-- [ ] **Step 6 — Edge-case hardening & theme/mobile polish**
-  - Tune conditional-step skipping (offline map button, standalone install card, no contacts/tags), Add Contact empty-tags detour to the Tags tab and return, App Overview 5-step order and target-ready waits, X/Escape staying on the current screen, popover readability in dark/light/custom themes, mobile fixed-bottom-nav clearance, and offline/PWA asset precaching.
+- [x] **Step 6 — Edge-case hardening & theme/mobile polish**
+  - Tune conditional-step skipping (online map picker / offline GPS notice, standalone install card, no contacts/tags), stage-aware import tour progression (choose file → diff → summary/confirm), Add Contact empty-tags detour to the Tags tab and return, App Overview 5-step order and target-ready waits, X/Escape staying on the current screen, popover readability in dark/light/custom themes, mobile fixed-bottom-nav clearance, and offline/PWA asset precaching.
   - *Non-breaking because:* restricted to tutorial code, styles, and anchors; no changes to contact/tag storage, search/filter, import/export, install/update, or reset flows.
   - *Gate:* `@reviewer` walks the verification checklist, confirms no core-flow regressions or data mutation, and confirms `npm run build`.
 
@@ -204,12 +204,12 @@ Add `data-tour` hooks to stable elements (no behavior change):
 
 | Step | Gate | Result | Reason / suggested adjustment |
 | --- | --- | --- | --- |
-| 1 | `@reviewer` | Pending | — |
-| 2 | `@reviewer` | Pending | — |
-| 3 | `@reviewer` | Pending | — |
-| 4 | `@reviewer` | Pending | — |
-| 5 | `@reviewer` | Pending | — |
-| 6 | `@reviewer` | Pending | — |
+| 1 | `@reviewer` | Pass | Invisible groundwork only: i18n EN/TET keys added, inert data-tour anchors added, first-run prompt storage key/get/set/clear added (resetAllSettings clears ocm_*). Re-reviewed after fixing stray Settings text node/BOM and making quick-card anchor first-only. `npm run build` passes. |
+| 2 | `@reviewer` | Pass | No findings on re-review after Step 2 fixes (`progressText` interpolation, `disableButtons: ['previous']` on first step, `closeBtnLabel`/`nextBtnText`/`doneBtnText`, runnable-index `isFirst`/`isLast`, `driver.js` runtime JS retained via `app.provide`, `quick-card-actions` moved to `.contact-card__actions`, distinct `import-data` anchors, stray Settings placeholder removed, plus `ranBeforeShow`, `navToken`, `when` guards, modal cleanup on Back, `firstContactWithPhoneId` null fallback, and `clampPopoverAboveBottomNav`). `npm run build` (`index-D8B6a72h.js`, 542.26 kB) and `oxlint` pass; no contact/tag mutation or SW changes. |
+| 3 | `@reviewer` | Pass | No findings on re-review (`useFirstRunTour.js`, `FirstRunTourModal.vue`, `App.vue`). Initial review caught undefined `.modal-overlay`/`.modal-panel` classes, missing focus trap/restore, and missing active-tour guard in `reopenFirstRunPrompt()`; all fixed using real `.modal-backdrop`/`.modal-dialog` classes from `layout.css`, `Tab`/`Shift+Tab` trap + restore on dismiss, and `!isRunning`/`!isStartingTour` guards. `npm run build` (`index-C05qiHov.js`, 545.97 kB) and `oxlint` pass; zero contact/tag mutation. *(Note: pre-existing `IosInstallModal.vue`/`PwaUpdateModal.vue` share the old `.modal-overlay`/`.modal-panel` class mismatch.)* |
+| 4 | `@reviewer` | Pass | No findings (`SettingsView.vue`): Tutorials card (`data-tour="settings-tutorials"`) above App Preferences, all 5 tour ids wired with localized EN/TET labels + descriptions, "Show welcome again" wired to `reopenFirstRunPrompt()`, double-start disabled/guarded, `confirmPrivacyWipe()` calls `clearFirstRunTourPromptSeen()`, `resetAllSettings()` clears `ocm_first_run_tour_prompt_seen`. `npm run build` (`index-BvZzZco8.js`, 547.81 kB) and `oxlint` pass; no contact/tag mutation. |
+| 5 | `@reviewer` | Pass | No findings (`HomeView.vue`): 3 localized EN/TET onboarding buttons added inside the existing empty-directory card alongside "Add Contact"; correct routes/tour ids (`add` + `add-contact`, `transfer` + `import-data`) with `await nextTick()`; session-only in-memory Skip ref (no `localStorage`/`sessionStorage` key); double-start guarded; populated Home untouched; zero synthetic data. `npm run build` (`index-cnSVZ4Sr.js`, 548.90 kB) and `oxlint` pass. |
+| 6 | `@reviewer` | Pass | No findings on Step 6 hardening (`useTutorial.js`, `definitions.js`, `tutorial.css`, conditional anchors in `ContactFormView.vue`/`SettingsView.vue`, EN/TET copy, plan reconciliation). Previously failing High/Medium/Low findings resolved: stage-aware `import-data` pipeline with dynamic `diff` insertion and clean cancel/save regression, store preloading before `when` evaluation in `find-contact`, frozen contiguous `1 of N` progress, `isTransitioning` lock + rendered-index/token popover closures, `disableActiveInteraction` on read-only steps + route-change guard, conditional online/offline GPS and standalone install steps, early Escape handling, sticky scrollable footer/hidden shifted arrow, and conservative filter restoration. `npm run build` (`index-8PgCTdP6.js`, 553.96 kB; precache 15 entries) and `oxlint` pass; zero contact/tag mutation or core-flow regressions. |
 | 7 | `@test-writer` (+ `@reviewer` on fixes) | Pending | — |
 
 ---
@@ -236,11 +236,11 @@ Add `data-tour` hooks to stable elements (no behavior change):
 
 - `npm run build` passes; `driver.js` assets precached for offline use.
 - All 5 tutorials launch from Settings (title + one-line description each) and can be closed at any step; progress + Prev/Next/Done shown on all; closing midway stays on the current screen.
-- First-run modal appears once per install with "Start a Tutorial" / "Not now"; Accept starts App Overview (Settings → Tags → Add Contact → Search → Backups), Dismiss persists; Reset App Settings / "Show welcome again" re-enables it.
-- App Overview cross-page navigation works reliably (5 tab steps in the agreed order); each step's target exists before display.
+- First-run modal appears once per install with "Start a Tutorial" / "Not now"; Accept starts App Overview (Settings → Tags → Add Contact → Search → Backups, plus conditional Install step when not standalone), Dismiss persists; Reset App Settings / "Show welcome again" re-enables it.
+- App Overview cross-page navigation works reliably (5 core tab steps in the agreed order); each step's target exists before display.
 - Per-page tours highlight correct elements on mobile and desktop widths, above the fixed bottom nav.
 - Popover/modal readable in dark/light/custom themes.
-- Conditional steps skipped gracefully (offline, no contacts/tags, standalone install); Add Contact tour handles empty tags by pointing to Tags tab and back.
+- Conditional steps skipped gracefully (online map picker vs offline GPS notice, no contacts/tags, standalone install); Import tour follows choose file → diff (when modified contacts exist) → summary/confirm; Add Contact tour handles empty tags by pointing to Tags tab and back.
 - Home empty-state onboarding choices launch the right tours; Skip hides them for the session only; no synthetic data created.
 - Running tours never mutates contact/tag data.
 - i18n works in both `en` and `tet`.

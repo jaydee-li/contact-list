@@ -19,6 +19,7 @@ export const STORAGE_KEYS = Object.freeze({
   DEFAULT_COUNTRY_CODE: 'ocm_default_country_code',
   CUSTOM_COUNTRY_CODES: 'ocm_custom_country_codes',
   PWA_INSTALL_DISMISSED: 'ocm_pwa_install_dismissed',
+  FIRST_RUN_TOUR_PROMPT_SEEN: 'ocm_first_run_tour_prompt_seen',
 })
 
 /** @typedef {'en' | 'tet'} SupportedLocale */
@@ -193,6 +194,37 @@ export function getPwaInstallDismissed() {
  */
 export function setPwaInstallDismissed(dismissed) {
   writeStorage(STORAGE_KEYS.PWA_INSTALL_DISMISSED, dismissed ? '1' : '0')
+}
+
+/** @typedef {'' | 'accepted' | 'dismissed'} FirstRunTourPromptState */
+
+/**
+ * Reads the first-run tutorial welcome prompt state.
+ * @returns {FirstRunTourPromptState}
+ */
+export function getFirstRunTourPromptSeen() {
+  const value = readStorage(STORAGE_KEYS.FIRST_RUN_TOUR_PROMPT_SEEN, '')
+  return value === 'accepted' || value === 'dismissed' ? value : ''
+}
+
+/**
+ * Persists the first-run tutorial welcome prompt state.
+ * @param {FirstRunTourPromptState} state
+ */
+export function setFirstRunTourPromptSeen(state) {
+  const next = state === 'accepted' || state === 'dismissed' ? state : ''
+  writeStorage(STORAGE_KEYS.FIRST_RUN_TOUR_PROMPT_SEEN, next)
+}
+
+/**
+ * Clears the first-run tutorial welcome prompt state so it can be shown again.
+ */
+export function clearFirstRunTourPromptSeen() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEYS.FIRST_RUN_TOUR_PROMPT_SEEN)
+  } catch {
+    // Ignore storage access errors gracefully
+  }
 }
 
 /**

@@ -1,10 +1,19 @@
+<script>
+import { ref as moduleRef } from 'vue'
+
+// Session-only in-memory flag (resets on reload; never persisted to localStorage).
+const emptyOnboardingSkipped = moduleRef(false)
+</script>
+
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import ContactDetailModal from '../components/ContactDetailModal.vue'
 import ContactQuickCard from '../components/ContactQuickCard.vue'
 import ScrollToTopButton from '../components/ScrollToTopButton.vue'
+import { useFirstRunTour } from '../composables/useFirstRunTour.js'
 import { useI18n } from '../composables/useI18n.js'
+import { useTutorial } from '../composables/useTutorial.js'
 import { loadSettings } from '../services/settingsStorage.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { useTagsStore } from '../stores/useTagsStore.js'
@@ -16,14 +25,21 @@ import {
   normalizeTagKey,
 } from '../utils/contactSearch.js'
 import { buildContactsById } from '../utils/emergencyContactResolver.js'
+import { buildCallLink } from '../utils/phoneFormat.js'
 
 const router = useRouter()
 const { t } = useI18n()
 const contactsStore = useContactsStore()
 const tagsStore = useTagsStore()
 const uiStore = useUiStore()
+const { startTutorial, isRunning } = useTutorial()
+const { isStartingTour } = useFirstRunTour()
 
 const defaultCountryCode = ref(loadSettings().defaultCountryCode)
+const isStartingOnboardingTour = ref(false)
+const onboardingDisabled = computed(
+  () => isRunning.value || isStartingTour.value || isStartingOnboardingTour.value,
+)
 
 const tagStats = computed(() => {
   const counts = new Map()
@@ -59,6 +75,15 @@ const filteredContacts = computed(() => {
   return matched
     .slice()
     .sort((a, b) => a.displayName.localeCompare(b.displayName, undefined, { sensitivity: 'base' }))
+})
+
+const firstContactWithPhoneId = computed(() => {
+  const match = filteredContacts.value.find(
+    (contact) =>
+      Array.isArray(contact.phones) &&
+      contact.phones.some((entry) => Boolean(buildCallLink(entry, defaultCountryCode.value))),
+  )
+  return match?.id ?? null
 })
 
 const hasActiveFilters = computed(() =>
@@ -112,6 +137,37 @@ function handleEditContact(contactId) {
   router.push({ name: 'edit-contact', params: { id: contactId } })
 }
 
+/**
+ * Navigates directly to the target screen and launches its onboarding tour.
+ * @param {'add' | 'transfer'} routeName
+ * @param {'add-contact' | 'import-data'} tourId
+ */
+async function startOnboardingTour(routeName, tourId) {
+  if (onboardingDisabled.value) return
+  isStartingOnboardingTour.value = true
+  try {
+    if (router.currentRoute.value.name !== routeName) {
+      try {
+        await router.push({ name: routeName })
+      } catch {
+        // Ignore duplicate navigation errors and proceed.
+      }
+      await nextTick()
+    }
+    await startTutorial(tourId)
+  } finally {
+    isStartingOnboardingTour.value = false
+  }
+}
+
+/**
+ * Hides the empty-state onboarding buttons for the current session only.
+ */
+function skipEmptyOnboarding() {
+  if (onboardingDisabled.value) return
+  emptyOnboardingSkipped.value = true
+}
+
 onMounted(async () => {
   defaultCountryCode.value = loadSettings().defaultCountryCode
 
@@ -155,11 +211,12 @@ onMounted(async () => {
     </header>
 
     <!-- Universal Search + Tag Filter Dropdown (AND Logic) -->
+    <div data-tour="home-filters">
     <div class="filter-bar">
       <div class="search-input-wrap">
         <label for="home-search-input" class="sr-only">{{ t('home.searchLabel') }}</label>
         <input
-          id="home-search-input"
+          id="home-search-input" data-tour="home-search"
           v-model="uiStore.searchQuery"
           type="search"
           class="input"
@@ -179,7 +236,7 @@ onMounted(async () => {
       <div>
         <label for="home-tag-filter" class="sr-only">{{ t('home.tagFilterLabel') }}</label>
         <select
-          id="home-tag-filter"
+          id="home-tag-filter" data-tour="home-tag-filter"
           :value="uiStore.selectedTagFilter"
           class="select"
           @change="uiStore.setSelectedTagFilter($event.target.value)"
@@ -197,8 +254,10 @@ onMounted(async () => {
       </div>
     </div>
 
+    </div>
+
     <!-- Results Count & Clear Filters -->
-    <div v-if="contactsStore.contacts.length > 0" class="results-meta">
+    <div v-if="contactsStore.contacts.length > 0" class="results-meta" data-tour="home-results">
       <span>
         {{
           t('home.resultsCount', {
@@ -223,13 +282,43 @@ onMounted(async () => {
     </div>
 
     <!-- Empty Directory State -->
-    <div v-else-if="contactsStore.contacts.length === 0" class="empty-state stack-sm">
+    <div v-else-if="contactsStore.contacts.length === 0" class="empty-state stack-sm" data-tour="home-empty-state">
       <p class="empty-state__title">{{ t('home.emptyDirectoryTitle') }}</p>
       <p class="field-hint">{{ t('home.emptyDirectoryDescription') }}</p>
       <div>
         <RouterLink :to="{ name: 'add' }" class="btn btn-primary">
           {{ t('home.addFirstContact') }}
         </RouterLink>
+      </div>
+
+      <div v-if="!emptyOnboardingSkipped" class="empty-onboarding stack-sm">
+        <p class="field-label">{{ t('home.emptyOnboarding.title') }}</p>
+        <div class="row-wrap empty-onboarding__actions">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="onboardingDisabled"
+            @click="startOnboardingTour('add', 'add-contact')"
+          >
+            {{ t('home.emptyOnboarding.tourAddFirst') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="onboardingDisabled"
+            @click="startOnboardingTour('transfer', 'import-data')"
+          >
+            {{ t('home.emptyOnboarding.tourImport') }}
+          </button>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            :disabled="onboardingDisabled"
+            @click="skipEmptyOnboarding"
+          >
+            {{ t('home.emptyOnboarding.skip') }}
+          </button>
+        </div>
       </div>
     </div>
 
@@ -245,12 +334,13 @@ onMounted(async () => {
     </div>
 
     <!-- Responsive 1-col / 2-col Contacts Grid -->
-    <div v-else class="contacts-grid">
+    <div v-else class="contacts-grid" data-tour="home-results-grid">
       <ContactQuickCard
         v-for="contact in filteredContacts"
         :key="contact.id"
         :contact="contact"
         :default-country-code="defaultCountryCode"
+        :data-tour="contact.id === firstContactWithPhoneId ? 'quick-card-actions' : undefined"
         @select="handleSelectContact"
       />
     </div>
@@ -267,3 +357,17 @@ onMounted(async () => {
     <ScrollToTopButton />
   </section>
 </template>
+
+<style scoped>
+.empty-onboarding {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-color);
+  align-items: center;
+}
+
+.empty-onboarding__actions {
+  justify-content: center;
+}
+</style>
+

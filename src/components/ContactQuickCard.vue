@@ -18,6 +18,10 @@ const props = defineProps({
     type: String,
     default: '670',
   },
+  dataTour: {
+    type: String,
+    default: undefined,
+  },
 })
 
 const emit = defineEmits(['select'])
@@ -65,8 +69,9 @@ function openDetail() {
       {{ formattedPrimaryPhone }}
     </p>
 
-    <div v-if="primaryPhone" class="contact-card__actions">
+    <div v-if="primaryPhone" class="contact-card__actions" :data-tour="dataTour || undefined">
       <PhoneActionButtons :phone="primaryPhone" :default-country-code="defaultCountryCode" />
     </div>
   </article>
 </template>
+

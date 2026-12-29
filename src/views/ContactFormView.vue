@@ -633,7 +633,7 @@ onMounted(() => {
             {{ t('contactForm.displayNameLabel') }}
           </label>
           <input
-            id="contact-display-name"
+            id="contact-display-name" data-tour="form-display-name"
             ref="displayNameInputRef"
             v-model="form.displayName"
             type="text"
@@ -706,7 +706,7 @@ onMounted(() => {
       </section>
 
       <!-- 2. Phone Numbers -->
-      <section class="form-section" aria-labelledby="form-phones-title">
+      <section class="form-section" aria-labelledby="form-phones-title" data-tour="form-phones">
         <div class="form-section__header">
           <h2 id="form-phones-title" class="form-section__title">
             {{ t('contactForm.phonesTitle') }}
@@ -817,7 +817,7 @@ onMounted(() => {
       </section>
 
       <!-- 4. Official Tags Assignment -->
-      <section class="form-section" aria-labelledby="form-tags-title">
+      <section class="form-section" aria-labelledby="form-tags-title" data-tour="form-tags">
         <h2 id="form-tags-title" class="form-section__title">
           {{ t('contactForm.tagsTitle') }}
         </h2>
@@ -850,7 +850,7 @@ onMounted(() => {
       </section>
 
       <!-- 5. Location & GPS (Manual Offline Entry + Online Map Picker) -->
-      <section class="form-section" aria-labelledby="form-location-title">
+      <section class="form-section" aria-labelledby="form-location-title" data-tour="form-gps">
         <h2 id="form-location-title" class="form-section__title">
           {{ t('contactForm.locationTitle') }}
         </h2>
@@ -884,11 +884,12 @@ onMounted(() => {
               v-if="isOnline"
               type="button"
               class="btn btn-secondary"
+              data-tour="form-map-picker"
               @click="isMapPickerOpen = true"
             >
               {{ t('contactForm.pickOnMapButton') }}
             </button>
-            <span v-else class="badge badge--muted" role="status">
+            <span v-else class="badge badge--muted" role="status" data-tour="form-gps-offline">
               {{ t('contactForm.offlineMapNotice') }}
             </span>
           </div>
@@ -903,7 +904,7 @@ onMounted(() => {
       </section>
 
       <!-- 6. Medical & Additional Notes -->
-      <section class="form-section" aria-labelledby="form-notes-title">
+      <section class="form-section" aria-labelledby="form-notes-title" data-tour="form-notes">
         <h2 id="form-notes-title" class="form-section__title">
           {{ t('contactForm.notesTitle') }}
         </h2>
@@ -934,7 +935,7 @@ onMounted(() => {
       </section>
 
       <!-- 7. Emergency Contacts Repeater -->
-      <section class="form-section" aria-labelledby="form-emergency-title">
+      <section class="form-section" aria-labelledby="form-emergency-title" data-tour="form-emergency">
         <div class="form-section__header">
           <h2 id="form-emergency-title" class="form-section__title">
             {{ t('contactForm.emergencyTitle') }}
@@ -1140,7 +1141,7 @@ onMounted(() => {
         >
           {{ isEditing ? t('contactForm.cancelButton') : t('contactForm.clearButton') }}
         </button>
-        <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+        <button type="submit" class="btn btn-primary" :disabled="isSubmitting" data-tour="form-save">
           {{ isSubmitting ? t('contactForm.savingButton') : t('contactForm.saveButton') }}
         </button>
       </div>
@@ -1217,3 +1218,4 @@ onMounted(() => {
   display: block;
 }
 </style>
+

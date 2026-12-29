@@ -61,7 +61,7 @@ function isTabActive(tab) {
 </script>
 
 <template>
-  <nav class="bottom-nav" :aria-label="t('nav.ariaLabel')">
+  <nav class="bottom-nav" :aria-label="t('nav.ariaLabel')" data-tour="bottom-nav">
     <div class="app-container">
       <ul class="bottom-nav__list">
         <li v-for="tab in tabs" :key="tab.id" class="bottom-nav__item">
@@ -72,6 +72,7 @@ function isTabActive(tab) {
               'bottom-nav__btn--active': isTabActive(tab),
             }"
             :aria-current="isTabActive(tab) ? 'page' : undefined"
+            :data-tour="`nav-${tab.id}`"
           >
             <span class="bottom-nav__icon" aria-hidden="true">
               <!-- Search (Home) -->

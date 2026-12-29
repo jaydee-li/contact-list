@@ -17,6 +17,12 @@ npm run preview
 
 ---
 
+## Tool Usage Rules
+- Always use the built-in `read`, `list`, `glob`, and `grep` tools to inspect files and directories.
+- Never use `Get-Content`, `cat`, `head`, `tail`, `type`, or other shell commands to read files.
+
+---
+
 ## Non-Negotiable Architectural Rules
 
 * **100% Local-First & Offline Capable:** All contact and tag records live locally in browser **IndexedDB** via **Localbase**. Zero cloud databases, zero external backend APIs, zero telemetry, and zero third-party analytics. Built Vite/PWA assets are precached by Workbox (`vite-plugin-pwa`) for offline launch and Home Screen / Desktop installation.

@@ -1,10 +1,13 @@
 <script setup>
+import { onMounted } from 'vue'
 import { RouterView } from 'vue-router'
 import BottomNav from './components/BottomNav.vue'
 import ErrorBanner from './components/ErrorBanner.vue'
+import FirstRunTourModal from './components/FirstRunTourModal.vue'
 import InstallToast from './components/InstallToast.vue'
 import IosInstallModal from './components/IosInstallModal.vue'
 import PwaUpdateModal from './components/PwaUpdateModal.vue'
+import { useFirstRunTour } from './composables/useFirstRunTour.js'
 import { useTheme } from './composables/useTheme.js'
 import { usePwaInstall } from './composables/usePwaInstall.js'
 import { usePwaUpdate } from './composables/usePwaUpdate.js'
@@ -24,6 +27,17 @@ const {
 } = usePwaInstall()
 
 const { needRefresh, applyUpdate, closeUpdatePrompt } = usePwaUpdate()
+const {
+  showFirstRunModal,
+  isStartingTour,
+  initFirstRunPrompt,
+  acceptFirstRunPrompt,
+  dismissFirstRunPrompt,
+} = useFirstRunTour()
+
+onMounted(() => {
+  initFirstRunPrompt()
+})
 
 async function handleInstall() {
   if (isIos.value) {
@@ -52,6 +66,13 @@ async function handleInstall() {
       @install="handleInstall"
       @dismiss="dismissInstall"
       @show-ios-guide="openIosGuide"
+    />
+
+    <FirstRunTourModal
+      :show="showFirstRunModal"
+      :is-starting="isStartingTour"
+      @accept="acceptFirstRunPrompt"
+      @dismiss="dismissFirstRunPrompt"
     />
 
     <IosInstallModal :show="isIosGuideOpen" @close="closeIosGuide" />

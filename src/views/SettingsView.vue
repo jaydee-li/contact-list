@@ -6,6 +6,7 @@ import { useTheme } from '../composables/useTheme.js'
 import { formatTagLabel } from '../utils/contactSearch.js'
 import {
   DEFAULT_SETTINGS,
+  clearFirstRunTourPromptSeen,
   loadCustomCountryCodes,
   loadSettings,
   resetAllSettings,
@@ -24,7 +25,9 @@ import {
   sanitizeCountryCodeInput,
 } from '../utils/phoneFormat.js'
 import { clearContactDraft } from '../composables/useDraftContact.js'
+import { useFirstRunTour } from '../composables/useFirstRunTour.js'
 import { usePwaInstall } from '../composables/usePwaInstall.js'
+import { useTutorial } from '../composables/useTutorial.js'
 
 const { locale, setLocale, resetLocale, t } = useI18n()
 const { baseColor, colorMode, palette, setBaseColor, setColorMode, resetTheme } = useTheme()
@@ -32,6 +35,41 @@ const contactsStore = useContactsStore()
 const tagsStore = useTagsStore()
 const uiStore = useUiStore()
 const { isStandalone, isIos, promptInstall } = usePwaInstall()
+const { startTutorial, isRunning } = useTutorial()
+const { isStartingTour, reopenFirstRunPrompt } = useFirstRunTour()
+
+const tutorialItems = [
+  {
+    id: 'overview',
+    labelKey: 'settings.tutorials.overview.label',
+    descriptionKey: 'settings.tutorials.overview.description',
+  },
+  {
+    id: 'add-contact',
+    labelKey: 'settings.tutorials.addContact.label',
+    descriptionKey: 'settings.tutorials.addContact.description',
+  },
+  {
+    id: 'find-contact',
+    labelKey: 'settings.tutorials.findContact.label',
+    descriptionKey: 'settings.tutorials.findContact.description',
+  },
+  {
+    id: 'backup-restore',
+    labelKey: 'settings.tutorials.backupRestore.label',
+    descriptionKey: 'settings.tutorials.backupRestore.description',
+  },
+  {
+    id: 'import-data',
+    labelKey: 'settings.tutorials.importData.label',
+    descriptionKey: 'settings.tutorials.importData.description',
+  },
+]
+
+const isLaunchingTutorial = ref(false)
+const tutorialControlsDisabled = computed(
+  () => isRunning.value || isStartingTour.value || isLaunchingTutorial.value,
+)
 
 const appVersion = pkg.version
 
@@ -150,6 +188,28 @@ async function handleInstallApp() {
 }
 
 /**
+ * Launches a guided tutorial from Settings with double-start protection.
+ * @param {string} id
+ */
+async function handleStartTutorial(id) {
+  if (tutorialControlsDisabled.value) return
+  isLaunchingTutorial.value = true
+  try {
+    await startTutorial(id)
+  } finally {
+    isLaunchingTutorial.value = false
+  }
+}
+
+/**
+ * Clears the first-run welcome flag and re-opens the welcome modal.
+ */
+function handleShowWelcomeAgain() {
+  if (tutorialControlsDisabled.value) return
+  reopenFirstRunPrompt()
+}
+
+/**
  * Clears `ocm_*` preferences in localStorage without touching IndexedDB contacts/tags.
  */
 function handleResetSettings() {
@@ -191,6 +251,7 @@ async function confirmPrivacyWipe() {
     await contactsStore.wipeAllContacts()
     await tagsStore.wipeAllTags()
     clearContactDraft()
+    clearFirstRunTourPromptSeen()
 
     uiStore.closeContactDetail()
     uiStore.startEditContact(null)
@@ -233,8 +294,47 @@ onMounted(() => {
       {{ statusMessage }}
     </div>
 
+    <!-- Tutorials (5 launchable guided tours + Show welcome again) -->
+    <section
+      class="form-section"
+      aria-labelledby="settings-tutorials-title"
+      data-tour="settings-tutorials"
+    >
+      <div class="stack-sm">
+        <h2 id="settings-tutorials-title" class="form-section__title">
+          {{ t('settings.tutorialsTitle') }}
+        </h2>
+        <p class="field-hint">{{ t('settings.tutorialsHint') }}</p>
+      </div>
+
+      <div class="stack-sm">
+        <button
+          v-for="item in tutorialItems"
+          :key="item.id"
+          type="button"
+          class="btn btn-secondary tutorial-launch-btn"
+          :disabled="tutorialControlsDisabled"
+          @click="handleStartTutorial(item.id)"
+        >
+          <span class="tutorial-launch-btn__title">{{ t(item.labelKey) }}</span>
+          <span class="field-hint tutorial-launch-btn__desc">{{ t(item.descriptionKey) }}</span>
+        </button>
+      </div>
+
+      <div class="row-wrap">
+        <button
+          type="button"
+          class="btn btn-ghost btn-sm"
+          :disabled="tutorialControlsDisabled"
+          @click="handleShowWelcomeAgain"
+        >
+          {{ t('settings.tutorials.showWelcomeAgain') }}
+        </button>
+      </div>
+    </section>
+
     <!-- 1. App Preferences (Language, Default Group, Default Country Code) -->
-    <section class="form-section" aria-labelledby="settings-prefs-title">
+    <section class="form-section" aria-labelledby="settings-prefs-title" data-tour="settings-preferences">
       <h2 id="settings-prefs-title" class="form-section__title">
         {{ t('settings.preferencesTitle') }}
       </h2>
@@ -316,7 +416,7 @@ onMounted(() => {
     </section>
 
     <!-- 2. Dynamic Single-Color Theme Picker & Live Preview -->
-    <section class="form-section" aria-labelledby="settings-theme-title">
+    <section class="form-section" aria-labelledby="settings-theme-title" data-tour="settings-theme">
       <h2 id="settings-theme-title" class="form-section__title">
         {{ t('settings.themeTitle') }}
       </h2>
@@ -399,6 +499,7 @@ onMounted(() => {
       v-if="!isStandalone"
       class="card stack-sm"
       aria-labelledby="settings-install-title"
+      data-tour="settings-install"
     >
       <h2 id="settings-install-title" class="form-section__title">
         {{ t('pwa.install.title') }}
@@ -429,7 +530,7 @@ onMounted(() => {
     </section>
 
     <!-- 4. Reset App Settings (localStorage only) -->
-    <section class="card stack-sm" aria-labelledby="settings-reset-title">
+    <section class="card stack-sm" aria-labelledby="settings-reset-title" data-tour="settings-reset">
       <h2 id="settings-reset-title" class="form-section__title">
         {{ t('settings.resetSectionTitle') }}
       </h2>
@@ -487,3 +588,30 @@ onMounted(() => {
     </section>
   </section>
 </template>
+
+<style scoped>
+.tutorial-launch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  padding: var(--space-3) var(--space-4);
+}
+
+.tutorial-launch-btn__title {
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.tutorial-launch-btn__desc {
+  font-weight: 400;
+}
+</style>
+
+
+

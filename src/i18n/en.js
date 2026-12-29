@@ -77,6 +77,32 @@ export default {
     resetSuccess: 'App preferences have been reset to defaults.',
     installUnavailableHint:
       'If the Install button is not shown, use your browser menu (e.g. "Install app" or "Add to Home Screen").',
+    tutorialsTitle: 'Tutorials',
+    tutorialsHint:
+      'Take a quick guided tour. You can close a tutorial at any time and nothing will be changed in your contacts.',
+    tutorials: {
+      showWelcomeAgain: 'Show welcome again',
+      overview: {
+        label: 'App Overview',
+        description: 'A quick 5-step tour of the main tabs and what each one does.',
+      },
+      addContact: {
+        label: 'Add a Contact',
+        description: 'Learn how to fill in a contact and save it for offline use.',
+      },
+      findContact: {
+        label: 'Find & Reach Someone',
+        description: 'Search, filter, and use Call, SMS, WhatsApp, or map actions.',
+      },
+      backupRestore: {
+        label: 'Backup & Restore',
+        description: 'Export JSON/CSV backups and learn where import fits in.',
+      },
+      importData: {
+        label: 'Import Contacts to Start',
+        description: 'Step through importing a .json backup, reviewing changes, and saving.',
+      },
+    },
     dangerZoneTitle: 'Delete All Local Data (Privacy Wipe)',
     dangerZoneDescription:
       'Permanently deletes all contacts and tags from this device.',
@@ -226,6 +252,12 @@ export default {
     addFirstContact: 'Add Contact',
     emptyFilteredTitle: 'No matching contacts',
     emptyFilteredDescription: 'Try adjusting your search text or selected tag filter.',
+    emptyOnboarding: {
+      title: 'Want a quick start?',
+      tourAddFirst: 'Tour: Add your first contact',
+      tourImport: 'Tour: Import from .json',
+      skip: 'Skip for now',
+    },
   },
   quickCard: {
     call: 'Call',
@@ -345,6 +377,175 @@ export default {
       tags: 'Tags',
       emergencyContacts: 'Emergency Contacts',
     },
+  },
+  tutorials: {
+    common: {
+      next: 'Next',
+      prev: 'Back',
+      done: 'Done',
+      close: 'Close tutorial',
+      progress: '{current} of {total}',
+    },
+    overview: {
+      title: 'App Overview',
+      steps: {
+        settings: {
+          title: 'Start in Settings',
+          description: 'Set your language, theme, and defaults here. You can also reopen tutorials anytime.',
+        },
+        installCard: {
+          title: 'Install for offline use',
+          description: 'Add this app to your Home Screen or desktop so your contacts stay available without a connection.',
+        },
+        bottomNav: {
+          title: 'Navigate between pages',
+          description: 'Use this bottom bar to switch pages. The next steps will jump to those other pages to show where each feature lives.',
+        },
+        tags: {
+          title: 'Create tags first',
+          description: 'On the Tags page: tags help organize people into groups. Create them here before assigning them to contacts.',
+        },
+        add: {
+          title: 'Add a contact',
+          description: 'On the Add Contact page: save names, phones, GPS, notes, and emergency contacts for offline use.',
+        },
+        search: {
+          title: 'Find and reach people',
+          description: 'On the Search page: search and filter your directory, then tap a card for details or quick Call/SMS/WhatsApp actions.',
+        },
+        backups: {
+          title: 'Back up and restore',
+          description: 'On the Backups page: export JSON/CSV backups or import a .json file to safely merge contacts on this device.',
+        },
+      },
+    },
+    addContact: {
+      title: 'Add a Contact',
+      steps: {
+        displayName: {
+          title: 'Start with a display name',
+          description: 'This is the only required field. Use a name you will recognize quickly in an emergency.',
+        },
+        phones: {
+          title: 'Add phone numbers',
+          description: 'Add one or more numbers. The first number is used for quick Call, SMS, and WhatsApp actions.',
+        },
+        tags: {
+          title: 'Choose tags',
+          description: 'Pick from existing tags to group this contact. If none exist yet, create them in the Tags tab—your draft is saved automatically.',
+        },
+        gps: {
+          title: 'Add a location (optional)',
+          description: 'Type GPS coordinates offline, or use the map picker when you are online.',
+        },
+        mapPicker: {
+          title: 'Pick a spot on the map',
+          description: 'When online, tap Pick on Map to search a place and drop a pin. It is completely optional.',
+        },
+        offlineGps: {
+          title: 'Offline? Paste coordinates',
+          description: 'No connection needed: paste decimal "latitude, longitude" straight into the GPS field.',
+        },
+        notes: {
+          title: 'Medical and additional notes',
+          description: 'Record allergies, blood type, medications, or medical alerts in Medical Notes, plus any extra context in Additional Notes.',
+        },
+        emergencyContacts: {
+          title: 'Add emergency contacts',
+          description: 'Add a name, relationship, email, and one or more phone numbers—or search and link an already created contact so their details stay synced.',
+        },
+        save: {
+          title: 'Save when ready',
+          description: 'Tap Save Contact to keep this record on this device. You can come back and edit it anytime.',
+        },
+        goToTags: {
+          title: 'Need tags first?',
+          description: 'Go to Tags to create one now. Don’t worry—your contact draft is saved and will be here when you return.',
+        },
+      },
+    },
+    findContact: {
+      title: 'Find & Reach Someone',
+      steps: {
+        search: {
+          title: 'Search quickly',
+          description: 'Type a name, phone, email, address, note, or tag to find the right person fast.',
+        },
+        filter: {
+          title: 'Filter by tag',
+          description: 'Narrow the list by group. Search and tag filter work together.',
+        },
+        openCard: {
+          title: 'Open a contact card',
+          description: 'Tap a card to see full details. You can also use quick actions right from the card.',
+        },
+        quickActions: {
+          title: 'Reach out in one tap',
+          description: 'Use Call, SMS, or WhatsApp from the card when a phone number is available.',
+        },
+        detailActions: {
+          title: 'More actions in details',
+          description: 'From details you can edit, delete, or open GPS directions when coordinates are saved.',
+        },
+        emptyTip: {
+          title: 'No contacts to search yet',
+          description: 'Add your first contact or import a .json backup to try search and quick actions. You can start those tours from Settings or the empty screen.',
+        },
+      },
+    },
+    backupRestore: {
+      title: 'Backup & Restore',
+      steps: {
+        jsonCard: {
+          title: 'JSON backup keeps everything',
+          description: 'Use JSON for full-fidelity backups you can restore later. It includes the contact details needed to merge safely.',
+        },
+        jsonExport: {
+          title: 'Choose what to export',
+          description: 'Pick All Contacts, a Tag/Group, or Specific Contacts, then download the .json backup file.',
+        },
+        csvCard: {
+          title: 'CSV is for spreadsheets',
+          description: 'CSV export is great for printing or sharing as a spreadsheet. It is export-only (no CSV import).',
+        },
+        csvColumns: {
+          title: 'Pick CSV columns and scope',
+          description: 'Select the columns you need, choose a scope, then download the .csv file.',
+        },
+        importHint: {
+          title: 'Need to restore or merge?',
+          description: 'Use JSON import below to review changes before saving. For a full walkthrough, launch “Import Contacts to Start”.',
+        },
+      },
+    },
+    importData: {
+      title: 'Import Contacts to Start',
+      steps: {
+        chooseFile: {
+          title: 'Choose a .json backup file',
+          description: 'Tap the import area to pick a backup file from this device. The tour continues automatically; nothing is saved until you confirm.',
+        },
+        summary: {
+          title: 'Review the summary',
+          description: 'Check how many contacts are new, unchanged, or need review before you commit anything.',
+        },
+        diff: {
+          title: 'Resolve differences safely',
+          description: 'For changed contacts, compare Existing vs Incoming and choose Accept or Skip for each one. The tour moves on when the summary appears.',
+        },
+        confirm: {
+          title: 'Confirm and save',
+          description: 'When you’re happy with the choices, confirm to merge the import into your local directory.',
+        },
+      },
+    },
+  },
+  firstRunTour: {
+    title: 'Welcome to Emergency Contact App',
+    message:
+      'Would you like a quick guided tour? It shows where to add contacts, find people fast, and back up your data. You can close it anytime.',
+    accept: 'Start a Tutorial',
+    dismiss: 'Not now',
   },
   pwa: {
     install: {

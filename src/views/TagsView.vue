@@ -243,7 +243,7 @@ onMounted(() => {
     </header>
 
     <!-- Create New Tag Form -->
-    <form class="tag-create-form" novalidate @submit.prevent="handleCreateTag">
+    <form class="tag-create-form" novalidate data-tour="tags-create" @submit.prevent="handleCreateTag">
       <div class="field-group">
         <label for="new-tag-input" class="sr-only">{{ t('tags.createLabel') }}</label>
         <input
@@ -263,7 +263,7 @@ onMounted(() => {
     </form>
 
     <!-- Tag Directory List -->
-    <ul class="tag-list">
+    <ul class="tag-list" data-tour="tags-list">
       <li v-for="tag in tagsStore.tags" :key="tag" class="tag-row">
         <button
           type="button"
@@ -424,3 +424,4 @@ onMounted(() => {
     </div>
   </section>
 </template>
+
