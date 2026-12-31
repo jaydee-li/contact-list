@@ -134,7 +134,11 @@ describe('jsonTransferService', () => {
 
     const conflict = analysis.modifiedContacts[0]
     expect(conflict.newerSide).toBe('incoming-newer')
-    expect(conflict.diffs.map((d) => d.fieldKey)).toEqual(['dateOfBirth', 'address', 'medicalNotes'])
+    expect(conflict.diffs.map((d) => d.fieldKey)).toEqual([
+      'dateOfBirth',
+      'address',
+      'medicalNotes',
+    ])
     expect(conflict.diffs.find((d) => d.fieldKey === 'dateOfBirth')).toEqual({
       fieldKey: 'dateOfBirth',
       existingValue: '',

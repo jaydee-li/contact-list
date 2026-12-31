@@ -25,7 +25,9 @@ const emit = defineEmits(['accept', 'skip', 'cancel'])
 
 const { t } = useI18n()
 
-const displayTitle = computed(() => props.item.incoming.displayName || props.item.existing.displayName)
+const displayTitle = computed(
+  () => props.item.incoming.displayName || props.item.existing.displayName,
+)
 
 const legalName = computed(
   () => formatLegalName(props.item.incoming) || formatLegalName(props.item.existing),
@@ -65,13 +67,17 @@ const incomingTimeText = computed(() => formatTimestamp(props.item.incomingTimes
         <span class="diff-progress">
           {{ t('diffReview.progress', { current: currentIndex + 1, total: totalCount }) }}
         </span>
-        <h3 class="detail-header__display-name">{{ displayTitle }}</h3>
+        <h4 class="detail-header__display-name">{{ displayTitle }}</h4>
         <p v-if="legalName" class="detail-header__legal-name">{{ legalName }}</p>
       </div>
 
       <div class="stack-sm" style="align-items: flex-end">
         <span :class="versionBadgeClass">{{ versionBadgeText }}</span>
-        <div v-if="existingTimeText || incomingTimeText" class="field-hint" style="text-align: right">
+        <div
+          v-if="existingTimeText || incomingTimeText"
+          class="field-hint"
+          style="text-align: right"
+        >
           <div v-if="existingTimeText">
             {{ t('diffReview.existingTimestampLabel', { time: existingTimeText }) }}
           </div>
@@ -94,7 +100,9 @@ const incomingTimeText = computed(() => formatTimestamp(props.item.incomingTimes
         </thead>
         <tbody>
           <tr v-for="diff in item.diffs" :key="diff.fieldKey">
-            <td class="diff-col-field">{{ t(`diffReview.fields.${diff.fieldKey}`) }}</td>
+            <th scope="row" class="diff-col-field">
+              {{ t(`diffReview.fields.${diff.fieldKey}`) }}
+            </th>
             <td class="diff-col-old diff-multiline">
               {{ diff.existingValue || t('diffReview.emptyValue') }}
             </td>

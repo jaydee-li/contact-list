@@ -102,7 +102,9 @@ describe('csvExportService', () => {
     expect(getContactCsvValue({ ...sampleContact, phones: undefined }, 'phones')).toBe('')
     expect(getContactCsvValue({ ...sampleContact, emails: null }, 'emails')).toBe('')
     expect(getContactCsvValue({ ...sampleContact, tags: null }, 'tags')).toBe('')
-    expect(getContactCsvValue({ ...sampleContact, emergencyContacts: [] }, 'emergencyContacts')).toBe('')
+    expect(
+      getContactCsvValue({ ...sampleContact, emergencyContacts: [] }, 'emergencyContacts'),
+    ).toBe('')
   })
 
   it('resolves linked emergency contacts for CSV using current source details with snapshot fallback', () => {
@@ -213,7 +215,9 @@ describe('csvExportService', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true)
     const lines = csv.replace(/^\uFEFF/, '').split('\r\n')
     expect(lines[0]).toBe('Naran Bolu,Kontaktu Emerjénsia')
-    expect(lines[1]).toBe('Maria Soares,Ana Source (Sister) | ana.new@example.com | Mobile: +670 70001111')
+    expect(lines[1]).toBe(
+      'Maria Soares,Ana Source (Sister) | ana.new@example.com | Mobile: +670 70001111',
+    )
     expect(lines[1]).toContain('ana.new@example.com')
     expect(lines[1]).toContain('70001111')
     expect(lines[1]).not.toContain('Stale Snapshot')
@@ -310,7 +314,7 @@ describe('csvExportService', () => {
       locale: 'en',
     })
     const lines = csv.replace('\uFEFF', '').split('\r\n')
-    expect(lines[1]).toBe("\"'=HYPERLINK(\"\"http://evil.test\"\")\"," + "'+SUM(A1:A2),'-1+1,'@cmd")
+    expect(lines[1]).toBe('"\'=HYPERLINK(""http://evil.test"")",' + "'+SUM(A1:A2),'-1+1,'@cmd")
   })
 
   it('does not mutate legitimate phone numbers, GPS coordinates, or negative numbers', () => {

@@ -11,32 +11,38 @@ export const routes = [
     path: '/',
     name: 'home',
     component: HomeView,
+    meta: { titleKey: 'views.home.title' },
   },
   {
     path: '/tags',
     name: 'tags',
     component: TagsView,
+    meta: { titleKey: 'views.tags.title' },
   },
   {
     path: '/add',
     name: 'add',
     component: ContactFormView,
+    meta: { titleKey: 'views.add.title' },
   },
   {
     path: '/contacts/:id/edit',
     name: 'edit-contact',
     component: ContactFormView,
     props: true,
+    meta: { titleKey: 'views.add.editTitle' },
   },
   {
     path: '/transfer',
     name: 'transfer',
     component: ImportExportView,
+    meta: { titleKey: 'views.transfer.title' },
   },
   {
     path: '/settings',
     name: 'settings',
     component: SettingsView,
+    meta: { titleKey: 'views.settings.title' },
   },
   {
     path: '/:pathMatch(.*)*',

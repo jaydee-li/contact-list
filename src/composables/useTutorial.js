@@ -435,7 +435,10 @@ export function useTutorial() {
       if (!target && typeof step.beforeShow === 'function') {
         ranBeforeShow = true
         try {
-          await step.beforeShow({ ...createContext(), uiStore: createUiStoreProxy(uiStore, step.id) })
+          await step.beforeShow({
+            ...createContext(),
+            uiStore: createUiStoreProxy(uiStore, step.id),
+          })
         } catch {
           // Never fail the tour because of optional UI prep.
         }
@@ -471,7 +474,10 @@ export function useTutorial() {
       // For steps whose target already existed, run optional prep once (no-op for most steps).
       if (typeof step.beforeShow === 'function' && !ranBeforeShow) {
         try {
-          await step.beforeShow({ ...createContext(), uiStore: createUiStoreProxy(uiStore, step.id) })
+          await step.beforeShow({
+            ...createContext(),
+            uiStore: createUiStoreProxy(uiStore, step.id),
+          })
         } catch {
           // Never fail the tour because of optional UI prep.
         }
@@ -662,7 +668,7 @@ export function useTutorial() {
     activeSteps = steps
     visitedStepIds = new Set()
     activeStepIndex = 0
-    lastImportStage = id === 'import-data' ? (detectImportStage() || 'idle') : ''
+    lastImportStage = id === 'import-data' ? detectImportStage() || 'idle' : ''
 
     const reduceMotion = prefersReducedMotion()
     activeDriver = driver({

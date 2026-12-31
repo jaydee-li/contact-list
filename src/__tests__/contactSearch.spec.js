@@ -129,7 +129,9 @@ describe('contactSearch utilities', () => {
             name: 'Fallback Person',
             relationship: 'Friend',
             email: 'fallback@example.com',
-            phones: [{ id: 'ep-fallback', label: 'Mobile', countryCode: '670', number: '73334444' }],
+            phones: [
+              { id: 'ep-fallback', label: 'Mobile', countryCode: '670', number: '73334444' },
+            ],
           },
         ],
       },
@@ -138,14 +140,29 @@ describe('contactSearch utilities', () => {
     const contactsById = buildContactsById(contacts)
 
     // Matches current linked source name/phone/email (not stale snapshot values).
-    expect(filterContacts(contacts, 'Person A', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
-    expect(filterContacts(contacts, 'Ana', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
-    expect(filterContacts(contacts, '70001111', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
-    expect(filterContacts(contacts, 'ana.new@example.com', '', { contactsById }).map((c) => c.id)).toEqual(['a', 'b'])
+    expect(filterContacts(contacts, 'Person A', '', { contactsById }).map((c) => c.id)).toEqual([
+      'a',
+      'b',
+    ])
+    expect(filterContacts(contacts, 'Ana', '', { contactsById }).map((c) => c.id)).toEqual([
+      'a',
+      'b',
+    ])
+    expect(filterContacts(contacts, '70001111', '', { contactsById }).map((c) => c.id)).toEqual([
+      'a',
+      'b',
+    ])
+    expect(
+      filterContacts(contacts, 'ana.new@example.com', '', { contactsById }).map((c) => c.id),
+    ).toEqual(['a', 'b'])
 
     // Missing linked source falls back to snapshot safely.
-    expect(filterContacts(contacts, 'Fallback Person', '', { contactsById }).map((c) => c.id)).toEqual(['c'])
-    expect(filterContacts(contacts, '73334444', '', { contactsById }).map((c) => c.id)).toEqual(['c'])
+    expect(
+      filterContacts(contacts, 'Fallback Person', '', { contactsById }).map((c) => c.id),
+    ).toEqual(['c'])
+    expect(filterContacts(contacts, '73334444', '', { contactsById }).map((c) => c.id)).toEqual([
+      'c',
+    ])
 
     // No options keeps snapshot-only behavior (linked source current data not resolved).
     expect(filterContacts(contacts, 'Person A').map((c) => c.id)).toEqual(['a'])

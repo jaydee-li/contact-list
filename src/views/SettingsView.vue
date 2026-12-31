@@ -285,9 +285,9 @@ onMounted(() => {
         <h1 id="settings-view-title" class="view-title">{{ t('views.settings.title') }}</h1>
         <p class="view-subtitle">{{ t('views.settings.subtitle') }}</p>
       </div>
-      <span class="badge badge--muted app-version" aria-label="App version"
-        >App Version {{ appVersion }}</span
-      >
+      <span class="badge badge--muted app-version">{{
+        t('settings.versionBadge', { version: appVersion })
+      }}</span>
     </header>
 
     <div v-if="statusMessage" class="badge badge--success" role="status" aria-live="polite">
@@ -334,7 +334,11 @@ onMounted(() => {
     </section>
 
     <!-- 1. App Preferences (Language, Default Group, Default Country Code) -->
-    <section class="form-section" aria-labelledby="settings-prefs-title" data-tour="settings-preferences">
+    <section
+      class="form-section"
+      aria-labelledby="settings-prefs-title"
+      data-tour="settings-preferences"
+    >
       <h2 id="settings-prefs-title" class="form-section__title">
         {{ t('settings.preferencesTitle') }}
       </h2>
@@ -486,9 +490,9 @@ onMounted(() => {
               <div class="contact-card__display-name">{{ t('settings.previewDisplayName') }}</div>
               <div class="contact-card__legal-name">{{ t('settings.previewMutedText') }}</div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" tabindex="-1">
+            <span class="btn btn-primary btn-sm">
               {{ t('settings.previewAccentButton') }}
-            </button>
+            </span>
           </div>
         </div>
       </div>
@@ -530,7 +534,11 @@ onMounted(() => {
     </section>
 
     <!-- 4. Reset App Settings (localStorage only) -->
-    <section class="card stack-sm" aria-labelledby="settings-reset-title" data-tour="settings-reset">
+    <section
+      class="card stack-sm"
+      aria-labelledby="settings-reset-title"
+      data-tour="settings-reset"
+    >
       <h2 id="settings-reset-title" class="form-section__title">
         {{ t('settings.resetSectionTitle') }}
       </h2>
@@ -612,6 +620,3 @@ onMounted(() => {
   font-weight: 400;
 }
 </style>
-
-
-

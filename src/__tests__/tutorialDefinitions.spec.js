@@ -2,11 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import {
-  TUTORIAL_DEFINITIONS,
-  TUTORIAL_IDS,
-  isTutorialId,
-} from '../tutorials/definitions.js'
+import { TUTORIAL_DEFINITIONS, TUTORIAL_IDS, isTutorialId } from '../tutorials/definitions.js'
 import en from '../i18n/en.js'
 import tet from '../i18n/tet.js'
 
@@ -120,9 +116,14 @@ describe('tutorial definitions', () => {
       'search',
       'backups',
     ])
-    expect(
-      browser.filter((id) => id !== 'install-card'),
-    ).toEqual(['settings', 'bottom-nav', 'tags', 'add', 'search', 'backups'])
+    expect(browser.filter((id) => id !== 'install-card')).toEqual([
+      'settings',
+      'bottom-nav',
+      'tags',
+      'add',
+      'search',
+      'backups',
+    ])
     expect(
       TUTORIAL_DEFINITIONS.overview
         .getSteps()
@@ -135,10 +136,15 @@ describe('tutorial definitions', () => {
   })
 
   it('gates Add Contact empty-tags detour and online/offline GPS steps', () => {
-    expect(allowedStepIds('add-contact', createContext({
-      tagsStore: { tags: [], hasLoaded: true },
-      isOnline: true,
-    }))).toEqual([
+    expect(
+      allowedStepIds(
+        'add-contact',
+        createContext({
+          tagsStore: { tags: [], hasLoaded: true },
+          isOnline: true,
+        }),
+      ),
+    ).toEqual([
       'display-name',
       'phones',
       'tags',
@@ -150,10 +156,15 @@ describe('tutorial definitions', () => {
       'save',
     ])
 
-    expect(allowedStepIds('add-contact', createContext({
-      tagsStore: { tags: ['bidau'], hasLoaded: true },
-      isOnline: false,
-    }))).toEqual([
+    expect(
+      allowedStepIds(
+        'add-contact',
+        createContext({
+          tagsStore: { tags: ['bidau'], hasLoaded: true },
+          isOnline: false,
+        }),
+      ),
+    ).toEqual([
       'display-name',
       'phones',
       'tags',
@@ -174,25 +185,24 @@ describe('tutorial definitions', () => {
     const empty = allowedStepIds('find-contact', createContext())
     expect(empty).toEqual(['search', 'filter', 'empty-tip'])
 
-    const populated = allowedStepIds('find-contact', createContext({
-      contactsStore: { contacts: [contact], hasLoaded: true },
-    }))
-    expect(populated).toEqual([
-      'search',
-      'filter',
-      'open-card',
-      'quick-actions',
-      'detail-actions',
-    ])
+    const populated = allowedStepIds(
+      'find-contact',
+      createContext({
+        contactsStore: { contacts: [contact], hasLoaded: true },
+      }),
+    )
+    expect(populated).toEqual(['search', 'filter', 'open-card', 'quick-actions', 'detail-actions'])
 
     const ui = { selectedContactId: null, openContactDetail: vi.fn(), closeContactDetail: vi.fn() }
     const detailStep = TUTORIAL_DEFINITIONS['find-contact']
       .getSteps()
       .find((step) => step.id === 'detail-actions')
-    await detailStep?.beforeShow?.(createContext({
-      contactsStore: { contacts: [contact], hasLoaded: true },
-      uiStore: ui,
-    }))
+    await detailStep?.beforeShow?.(
+      createContext({
+        contactsStore: { contacts: [contact], hasLoaded: true },
+        uiStore: ui,
+      }),
+    )
     expect(ui.openContactDetail).toHaveBeenCalledWith('c1')
   })
 
@@ -202,8 +212,9 @@ describe('tutorial definitions', () => {
     expect(steps.map((step) => step.stage)).toEqual(['idle', 'review', 'summary', 'summary'])
     expect(steps.every((step) => step.allowInteraction === true)).toBe(true)
     expect(
-      steps.every((step) =>
-        step.selector?.startsWith('[data-tour="json-import-') && step.selector.endsWith('"]'),
+      steps.every(
+        (step) =>
+          step.selector?.startsWith('[data-tour="json-import-') && step.selector.endsWith('"]'),
       ),
     ).toBe(true)
   })

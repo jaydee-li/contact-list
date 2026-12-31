@@ -58,7 +58,9 @@ const tagCounts = computed(() => {
  * @returns {Contact[]}
  */
 function filterContactsByQuery(query) {
-  const q = String(query ?? '').trim().toLowerCase()
+  const q = String(query ?? '')
+    .trim()
+    .toLowerCase()
   if (!q) return sortedContacts.value
   return sortedContacts.value.filter((c) => {
     const legal = formatLegalName(c).toLowerCase()
@@ -79,7 +81,9 @@ const jsonExportContactQuery = ref('')
 const jsonExportError = ref('')
 const jsonExportSuccess = ref('')
 
-const filteredJsonExportContacts = computed(() => filterContactsByQuery(jsonExportContactQuery.value))
+const filteredJsonExportContacts = computed(() =>
+  filterContactsByQuery(jsonExportContactQuery.value),
+)
 
 const jsonExportPreviewBundle = computed(() =>
   buildExportBundle({
@@ -100,7 +104,9 @@ function toggleJsonExportTag(tag) {
   clearJsonExportStatus()
   const normalized = normalizeTagKey(tag)
   if (selectedJsonExportTags.value.includes(normalized)) {
-    selectedJsonExportTags.value = selectedJsonExportTags.value.filter((item) => item !== normalized)
+    selectedJsonExportTags.value = selectedJsonExportTags.value.filter(
+      (item) => item !== normalized,
+    )
   } else {
     selectedJsonExportTags.value = [...selectedJsonExportTags.value, normalized]
   }
@@ -109,7 +115,9 @@ function toggleJsonExportTag(tag) {
 function toggleJsonExportContact(id) {
   clearJsonExportStatus()
   if (selectedJsonExportContactIds.value.includes(id)) {
-    selectedJsonExportContactIds.value = selectedJsonExportContactIds.value.filter((item) => item !== id)
+    selectedJsonExportContactIds.value = selectedJsonExportContactIds.value.filter(
+      (item) => item !== id,
+    )
   } else {
     selectedJsonExportContactIds.value = [...selectedJsonExportContactIds.value, id]
   }
@@ -187,7 +195,9 @@ function toggleCsvExportTag(tag) {
 function toggleCsvExportContact(id) {
   clearCsvExportStatus()
   if (selectedCsvExportContactIds.value.includes(id)) {
-    selectedCsvExportContactIds.value = selectedCsvExportContactIds.value.filter((item) => item !== id)
+    selectedCsvExportContactIds.value = selectedCsvExportContactIds.value.filter(
+      (item) => item !== id,
+    )
   } else {
     selectedCsvExportContactIds.value = [...selectedCsvExportContactIds.value, id]
   }
@@ -343,7 +353,11 @@ async function processImportFile(file) {
       throw new Error('Please select a .json backup file.')
     }
 
-    if (typeof file.size === 'number' && Number.isFinite(file.size) && file.size > MAX_IMPORT_FILE_BYTES) {
+    if (
+      typeof file.size === 'number' &&
+      Number.isFinite(file.size) &&
+      file.size > MAX_IMPORT_FILE_BYTES
+    ) {
       const maxMb = Math.floor(MAX_IMPORT_FILE_BYTES / (1024 * 1024))
       throw new Error(`Import file is too large (max ${maxMb} MB).`)
     }
@@ -476,16 +490,46 @@ onMounted(() => {
           <div class="field-group">
             <span class="field-label">{{ t('transfer.scopeLabel') }}</span>
             <div class="scope-options" role="radiogroup" :aria-label="t('transfer.scopeLabel')">
-              <label class="scope-option" :class="{ 'scope-option--active': jsonExportScope === 'all' }">
-                <input v-model="jsonExportScope" type="radio" name="json-export-scope" value="all" class="radio-input" @change="clearJsonExportStatus" />
+              <label
+                class="scope-option"
+                :class="{ 'scope-option--active': jsonExportScope === 'all' }"
+              >
+                <input
+                  v-model="jsonExportScope"
+                  type="radio"
+                  name="json-export-scope"
+                  value="all"
+                  class="radio-input"
+                  @change="clearJsonExportStatus"
+                />
                 <span>{{ t('transfer.scopeAll') }}</span>
               </label>
-              <label class="scope-option" :class="{ 'scope-option--active': jsonExportScope === 'tags' }">
-                <input v-model="jsonExportScope" type="radio" name="json-export-scope" value="tags" class="radio-input" @change="clearJsonExportStatus" />
+              <label
+                class="scope-option"
+                :class="{ 'scope-option--active': jsonExportScope === 'tags' }"
+              >
+                <input
+                  v-model="jsonExportScope"
+                  type="radio"
+                  name="json-export-scope"
+                  value="tags"
+                  class="radio-input"
+                  @change="clearJsonExportStatus"
+                />
                 <span>{{ t('transfer.scopeTags') }}</span>
               </label>
-              <label class="scope-option" :class="{ 'scope-option--active': jsonExportScope === 'contacts' }">
-                <input v-model="jsonExportScope" type="radio" name="json-export-scope" value="contacts" class="radio-input" @change="clearJsonExportStatus" />
+              <label
+                class="scope-option"
+                :class="{ 'scope-option--active': jsonExportScope === 'contacts' }"
+              >
+                <input
+                  v-model="jsonExportScope"
+                  type="radio"
+                  name="json-export-scope"
+                  value="contacts"
+                  class="radio-input"
+                  @change="clearJsonExportStatus"
+                />
                 <span>{{ t('transfer.scopeContacts') }}</span>
               </label>
             </div>
@@ -493,39 +537,87 @@ onMounted(() => {
 
           <div v-if="jsonExportScope === 'tags'" class="stack-sm">
             <p class="field-hint">{{ t('transfer.selectTagsHint') }}</p>
-            <p v-if="tagsStore.tags.length === 0" class="field-hint">{{ t('transfer.noTagsAvailable') }}</p>
+            <p v-if="tagsStore.tags.length === 0" class="field-hint">
+              {{ t('transfer.noTagsAvailable') }}
+            </p>
             <div v-else class="checklist-scroll">
               <label v-for="tag in tagsStore.tags" :key="'json-tag-' + tag" class="checklist-row">
-                <input type="checkbox" class="checkbox-input" :value="tag" :checked="selectedJsonExportTags.includes(tag)" @change="toggleJsonExportTag(tag)" />
+                <input
+                  type="checkbox"
+                  class="checkbox-input"
+                  :value="tag"
+                  :checked="selectedJsonExportTags.includes(tag)"
+                  @change="toggleJsonExportTag(tag)"
+                />
                 <span>{{ formatTagLabel(tag) }}</span>
-                <span class="badge badge--muted" style="margin-left: auto">{{ tagCounts.get(tag) ?? 0 }}</span>
+                <span class="badge badge--muted" style="margin-left: auto">{{
+                  tagCounts.get(tag) ?? 0
+                }}</span>
               </label>
             </div>
           </div>
 
           <div v-else-if="jsonExportScope === 'contacts'" class="stack-sm">
             <div class="row-wrap">
-              <input v-model="jsonExportContactQuery" type="search" class="input" style="flex: 1 1 200px" :placeholder="t('transfer.filterContactsPlaceholder')" :aria-label="t('transfer.filterContactsPlaceholder')" />
-              <button type="button" class="btn btn-secondary btn-sm" @click="selectAllVisibleJsonExportContacts">{{ t('transfer.selectAllVisible') }}</button>
-              <button type="button" class="btn btn-ghost btn-sm" @click="clearSelectedJsonExportContacts">{{ t('transfer.clearSelection') }}</button>
+              <input
+                v-model="jsonExportContactQuery"
+                type="search"
+                class="input"
+                style="flex: 1 1 200px"
+                :placeholder="t('transfer.filterContactsPlaceholder')"
+                :aria-label="t('transfer.filterContactsPlaceholder')"
+              />
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                @click="selectAllVisibleJsonExportContacts"
+              >
+                {{ t('transfer.selectAllVisible') }}
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm"
+                @click="clearSelectedJsonExportContacts"
+              >
+                {{ t('transfer.clearSelection') }}
+              </button>
             </div>
             <div class="checklist-scroll">
-              <label v-for="contact in filteredJsonExportContacts" :key="'json-contact-' + contact.id" class="checklist-row">
-                <input type="checkbox" class="checkbox-input" :value="contact.id" :checked="selectedJsonExportContactIds.includes(contact.id)" @change="toggleJsonExportContact(contact.id)" />
+              <label
+                v-for="contact in filteredJsonExportContacts"
+                :key="'json-contact-' + contact.id"
+                class="checklist-row"
+              >
+                <input
+                  type="checkbox"
+                  class="checkbox-input"
+                  :value="contact.id"
+                  :checked="selectedJsonExportContactIds.includes(contact.id)"
+                  @change="toggleJsonExportContact(contact.id)"
+                />
                 <span>
                   <strong>{{ contact.displayName }}</strong>
-                  <span v-if="formatLegalName(contact)" class="field-hint"> — {{ formatLegalName(contact) }}</span>
+                  <span v-if="formatLegalName(contact)" class="field-hint">
+                    — {{ formatLegalName(contact) }}</span
+                  >
                 </span>
               </label>
             </div>
           </div>
 
           <p class="field-hint">
-            {{ t('transfer.exportSummary', { contacts: jsonExportPreviewBundle.contacts.length, tags: jsonExportPreviewBundle.tags.length }) }}
+            {{
+              t('transfer.exportSummary', {
+                contacts: jsonExportPreviewBundle.contacts.length,
+                tags: jsonExportPreviewBundle.tags.length,
+              })
+            }}
           </p>
 
           <p v-if="jsonExportError" class="field-error" role="alert">{{ jsonExportError }}</p>
-          <div v-if="jsonExportSuccess" class="badge badge--success" role="status">{{ jsonExportSuccess }}</div>
+          <div v-if="jsonExportSuccess" class="badge badge--success" role="status">
+            {{ jsonExportSuccess }}
+          </div>
 
           <div class="row-wrap">
             <button type="button" class="btn btn-primary" @click="handleJsonExportDownload">
@@ -547,10 +639,23 @@ onMounted(() => {
           </div>
 
           <div v-if="importStage === 'idle'" class="stack-sm">
-            <label for="import-json-input" class="import-dropzone" data-tour="json-import-file" @dragover.prevent @drop.prevent="handleFileDrop">
+            <label
+              for="import-json-input"
+              class="import-dropzone"
+              data-tour="json-import-file"
+              @dragover.prevent
+              @drop.prevent="handleFileDrop"
+            >
               <strong>{{ t('transfer.dropzoneTitle') }}</strong>
               <span class="field-hint">{{ t('transfer.dropzoneSubtitle') }}</span>
-              <input id="import-json-input" ref="fileInputRef" type="file" accept=".json,application/json" class="sr-only" @change="handleFileInputChange" />
+              <input
+                id="import-json-input"
+                ref="fileInputRef"
+                type="file"
+                accept=".json,application/json"
+                class="sr-only"
+                @change="handleFileInputChange"
+              />
             </label>
             <p v-if="importParseError" class="field-error" role="alert">{{ importParseError }}</p>
           </div>
@@ -593,7 +698,9 @@ onMounted(() => {
                 <span class="summary-stat__label">{{ t('transfer.statSkipped') }}</span>
               </div>
               <div class="summary-stat">
-                <span class="summary-stat__value">{{ importAnalysis.unchangedContacts.length }}</span>
+                <span class="summary-stat__value">{{
+                  importAnalysis.unchangedContacts.length
+                }}</span>
                 <span class="summary-stat__label">{{ t('transfer.statUnchanged') }}</span>
               </div>
               <div class="summary-stat">
@@ -604,17 +711,34 @@ onMounted(() => {
 
             <div v-if="newTagsToSync.length > 0" class="row-wrap">
               <span class="field-label">{{ t('transfer.newTagsPreview') }}</span>
-              <span v-for="tag in newTagsToSync" :key="tag" class="tag-pill tag-pill--accent">{{ formatTagLabel(tag) }}</span>
+              <span v-for="tag in newTagsToSync" :key="tag" class="tag-pill tag-pill--accent">{{
+                formatTagLabel(tag)
+              }}</span>
             </div>
 
             <p v-if="!hasCommitChanges" class="field-hint">{{ t('transfer.nothingToCommit') }}</p>
 
             <div class="form-footer-actions">
-              <button type="button" class="btn btn-secondary" :disabled="isCommittingImport" @click="resetImportPipeline">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                :disabled="isCommittingImport"
+                @click="resetImportPipeline"
+              >
                 {{ t('transfer.cancelImportButton') }}
               </button>
-              <button type="button" class="btn btn-primary" data-tour="json-import-confirm" :disabled="!hasCommitChanges || isCommittingImport" @click="confirmAndSaveImport">
-                {{ isCommittingImport ? t('transfer.importingButton') : t('transfer.confirmImportButton') }}
+              <button
+                type="button"
+                class="btn btn-primary"
+                data-tour="json-import-confirm"
+                :disabled="!hasCommitChanges || isCommittingImport"
+                @click="confirmAndSaveImport"
+              >
+                {{
+                  isCommittingImport
+                    ? t('transfer.importingButton')
+                    : t('transfer.confirmImportButton')
+                }}
               </button>
             </div>
           </div>
@@ -631,16 +755,46 @@ onMounted(() => {
         <div class="field-group">
           <span class="field-label">{{ t('transfer.csvScopeLabel') }}</span>
           <div class="scope-options" role="radiogroup" :aria-label="t('transfer.csvScopeLabel')">
-            <label class="scope-option" :class="{ 'scope-option--active': csvExportScope === 'all' }">
-              <input v-model="csvExportScope" type="radio" name="csv-export-scope" value="all" class="radio-input" @change="clearCsvExportStatus" />
+            <label
+              class="scope-option"
+              :class="{ 'scope-option--active': csvExportScope === 'all' }"
+            >
+              <input
+                v-model="csvExportScope"
+                type="radio"
+                name="csv-export-scope"
+                value="all"
+                class="radio-input"
+                @change="clearCsvExportStatus"
+              />
               <span>{{ t('transfer.scopeAll') }}</span>
             </label>
-            <label class="scope-option" :class="{ 'scope-option--active': csvExportScope === 'tags' }">
-              <input v-model="csvExportScope" type="radio" name="csv-export-scope" value="tags" class="radio-input" @change="clearCsvExportStatus" />
+            <label
+              class="scope-option"
+              :class="{ 'scope-option--active': csvExportScope === 'tags' }"
+            >
+              <input
+                v-model="csvExportScope"
+                type="radio"
+                name="csv-export-scope"
+                value="tags"
+                class="radio-input"
+                @change="clearCsvExportStatus"
+              />
               <span>{{ t('transfer.scopeTags') }}</span>
             </label>
-            <label class="scope-option" :class="{ 'scope-option--active': csvExportScope === 'contacts' }">
-              <input v-model="csvExportScope" type="radio" name="csv-export-scope" value="contacts" class="radio-input" @change="clearCsvExportStatus" />
+            <label
+              class="scope-option"
+              :class="{ 'scope-option--active': csvExportScope === 'contacts' }"
+            >
+              <input
+                v-model="csvExportScope"
+                type="radio"
+                name="csv-export-scope"
+                value="contacts"
+                class="radio-input"
+                @change="clearCsvExportStatus"
+              />
               <span>{{ t('transfer.scopeContacts') }}</span>
             </label>
           </div>
@@ -648,28 +802,69 @@ onMounted(() => {
 
         <div v-if="csvExportScope === 'tags'" class="stack-sm">
           <p class="field-hint">{{ t('transfer.selectTagsHint') }}</p>
-          <p v-if="tagsStore.tags.length === 0" class="field-hint">{{ t('transfer.noTagsAvailable') }}</p>
+          <p v-if="tagsStore.tags.length === 0" class="field-hint">
+            {{ t('transfer.noTagsAvailable') }}
+          </p>
           <div v-else class="checklist-scroll">
             <label v-for="tag in tagsStore.tags" :key="'csv-tag-' + tag" class="checklist-row">
-              <input type="checkbox" class="checkbox-input" :value="tag" :checked="selectedCsvExportTags.includes(tag)" @change="toggleCsvExportTag(tag)" />
+              <input
+                type="checkbox"
+                class="checkbox-input"
+                :value="tag"
+                :checked="selectedCsvExportTags.includes(tag)"
+                @change="toggleCsvExportTag(tag)"
+              />
               <span>{{ formatTagLabel(tag) }}</span>
-              <span class="badge badge--muted" style="margin-left: auto">{{ tagCounts.get(tag) ?? 0 }}</span>
+              <span class="badge badge--muted" style="margin-left: auto">{{
+                tagCounts.get(tag) ?? 0
+              }}</span>
             </label>
           </div>
         </div>
 
         <div v-else-if="csvExportScope === 'contacts'" class="stack-sm">
           <div class="row-wrap">
-            <input v-model="csvExportContactQuery" type="search" class="input" style="flex: 1 1 200px" :placeholder="t('transfer.filterContactsPlaceholder')" :aria-label="t('transfer.filterContactsPlaceholder')" />
-            <button type="button" class="btn btn-secondary btn-sm" @click="selectAllVisibleCsvExportContacts">{{ t('transfer.selectAllVisible') }}</button>
-            <button type="button" class="btn btn-ghost btn-sm" @click="clearSelectedCsvExportContacts">{{ t('transfer.clearSelection') }}</button>
+            <input
+              v-model="csvExportContactQuery"
+              type="search"
+              class="input"
+              style="flex: 1 1 200px"
+              :placeholder="t('transfer.filterContactsPlaceholder')"
+              :aria-label="t('transfer.filterContactsPlaceholder')"
+            />
+            <button
+              type="button"
+              class="btn btn-secondary btn-sm"
+              @click="selectAllVisibleCsvExportContacts"
+            >
+              {{ t('transfer.selectAllVisible') }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm"
+              @click="clearSelectedCsvExportContacts"
+            >
+              {{ t('transfer.clearSelection') }}
+            </button>
           </div>
           <div class="checklist-scroll">
-            <label v-for="contact in filteredCsvExportContacts" :key="'csv-contact-' + contact.id" class="checklist-row">
-              <input type="checkbox" class="checkbox-input" :value="contact.id" :checked="selectedCsvExportContactIds.includes(contact.id)" @change="toggleCsvExportContact(contact.id)" />
+            <label
+              v-for="contact in filteredCsvExportContacts"
+              :key="'csv-contact-' + contact.id"
+              class="checklist-row"
+            >
+              <input
+                type="checkbox"
+                class="checkbox-input"
+                :value="contact.id"
+                :checked="selectedCsvExportContactIds.includes(contact.id)"
+                @change="toggleCsvExportContact(contact.id)"
+              />
               <span>
                 <strong>{{ contact.displayName }}</strong>
-                <span v-if="formatLegalName(contact)" class="field-hint"> — {{ formatLegalName(contact) }}</span>
+                <span v-if="formatLegalName(contact)" class="field-hint">
+                  — {{ formatLegalName(contact) }}</span
+                >
               </span>
             </label>
           </div>
@@ -686,21 +881,38 @@ onMounted(() => {
               <p class="field-hint">{{ t('transfer.csvColumnsHint') }}</p>
             </div>
             <div class="row-wrap">
-              <button type="button" class="btn btn-ghost btn-sm" @click="selectAllCsvFields">{{ t('transfer.csvSelectAll') }}</button>
-              <button type="button" class="btn btn-ghost btn-sm" @click="clearCsvFields">{{ t('transfer.csvClear') }}</button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="selectAllCsvFields">
+                {{ t('transfer.csvSelectAll') }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-sm" @click="clearCsvFields">
+                {{ t('transfer.csvClear') }}
+              </button>
             </div>
           </div>
 
-          <div class="checklist-scroll csv-columns-scroll" role="group" :aria-label="t('transfer.csvColumnsLabel')" data-tour="csv-columns">
+          <div
+            class="checklist-scroll csv-columns-scroll"
+            role="group"
+            :aria-label="t('transfer.csvColumnsLabel')"
+            data-tour="csv-columns"
+          >
             <label v-for="field in CSV_EXPORT_FIELDS" :key="field.key" class="checklist-row">
-              <input type="checkbox" class="checkbox-input" :value="field.key" :checked="selectedCsvFieldKeys.includes(field.key)" @change="toggleCsvField(field.key)" />
+              <input
+                type="checkbox"
+                class="checkbox-input"
+                :value="field.key"
+                :checked="selectedCsvFieldKeys.includes(field.key)"
+                @change="toggleCsvField(field.key)"
+              />
               <span>{{ t(field.labelKey) }}</span>
             </label>
           </div>
         </div>
 
         <p v-if="csvExportError" class="field-error" role="alert">{{ csvExportError }}</p>
-        <div v-if="csvExportSuccess" class="badge badge--success" role="status">{{ csvExportSuccess }}</div>
+        <div v-if="csvExportSuccess" class="badge badge--success" role="status">
+          {{ csvExportSuccess }}
+        </div>
 
         <div class="row-wrap" data-tour="csv-export">
           <button type="button" class="btn btn-primary" @click="handleCsvExportDownload">
@@ -711,5 +923,3 @@ onMounted(() => {
     </div>
   </section>
 </template>
-
-

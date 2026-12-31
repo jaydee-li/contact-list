@@ -22,7 +22,8 @@ export default defineConfig(({ mode }) => {
                 name: 'Emergency Contact App',
                 short_name: 'ECA',
                 description:
-                  'Private, offline-first emergency contact manager. Works offline and installs as a PWA.',
+                  'Private, offline-first emergency contact manager for field overseers. Works offline and installs as a PWA.',
+                lang: 'en',
                 start_url: '/',
                 scope: '/',
                 display: 'standalone',

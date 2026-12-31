@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import { useDialogFocus } from '../composables/useDialogFocus.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useOnlineStatus } from '../composables/useOnlineStatus.js'
 import { parseGpsCoordinates } from '../utils/gpsLink.js'
@@ -25,6 +26,7 @@ const emit = defineEmits(['close', 'select'])
 const { t } = useI18n()
 const { isOnline } = useOnlineStatus()
 
+const dialogRef = ref(null)
 const mapContainerRef = ref(null)
 const selectedLat = ref(DILI_DEFAULT.lat)
 const selectedLng = ref(DILI_DEFAULT.lng)
@@ -312,15 +314,11 @@ function confirmSelection() {
   emit('close')
 }
 
-/**
- * Handles Escape key to close the modal.
- * @param {KeyboardEvent} event
- */
-function handleKeydown(event) {
-  if (event.key === 'Escape' && props.open) {
-    emit('close')
-  }
-}
+useDialogFocus({
+  isOpen: () => props.open,
+  dialogRef,
+  onClose: () => emit('close'),
+})
 
 watch(
   () => props.open,
@@ -336,9 +334,6 @@ watch(
 )
 
 onMounted(() => {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('keydown', handleKeydown)
-  }
   if (props.open) {
     addWindowListeners()
     initMap()
@@ -346,9 +341,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', handleKeydown)
-  }
   removeWindowListeners()
   destroyMap()
 })
@@ -363,7 +355,7 @@ onBeforeUnmount(() => {
     aria-labelledby="map-picker-title"
     @click.self="emit('close')"
   >
-    <div class="modal-dialog map-picker-dialog">
+    <div ref="dialogRef" class="modal-dialog map-picker-dialog">
       <header class="modal-header">
         <div>
           <h2 id="map-picker-title" class="detail-header__display-name">
@@ -411,11 +403,7 @@ onBeforeUnmount(() => {
 
         <ul v-if="searchResults.length > 0" class="map-search-results">
           <li v-for="result in searchResults" :key="result.place_id">
-            <button
-              type="button"
-              class="map-search-result-btn"
-              @click="selectSearchResult(result)"
-            >
+            <button type="button" class="map-search-result-btn" @click="selectSearchResult(result)">
               {{ result.display_name }}
             </button>
           </li>

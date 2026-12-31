@@ -123,8 +123,7 @@ describe('Home empty-state onboarding and Settings tutorials card', () => {
   it('renders the Settings Tutorials card with 5 launch buttons and Show welcome again', async () => {
     const { wrapper } = await mountSettingsView()
     expect(wrapper.find('[data-tour="settings-tutorials"]').exists()).toBe(true)
-    const launchButtons = wrapper
-      .findAll('.tutorial-launch-btn')
+    const launchButtons = wrapper.findAll('.tutorial-launch-btn')
     expect(launchButtons).toHaveLength(5)
     expect(launchButtons.map((b) => b.text())).toEqual([
       'App OverviewA quick 5-step tour of the main tabs and what each one does.',

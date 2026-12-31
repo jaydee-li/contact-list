@@ -5,10 +5,7 @@
  */
 
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import {
-  getPwaInstallDismissed,
-  setPwaInstallDismissed,
-} from '../services/settingsStorage.js'
+import { getPwaInstallDismissed, setPwaInstallDismissed } from '../services/settingsStorage.js'
 
 /** @type {import('vue').Ref<BeforeInstallPromptEvent | null>} */
 const deferredPrompt = ref(null)
@@ -75,7 +72,9 @@ function detachListeners() {
   if (!listenersAttached || typeof window === 'undefined') return
   window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt)
   window.removeEventListener('appinstalled', handleAppInstalled)
-  window.matchMedia?.('(display-mode: standalone)')?.removeEventListener?.('change', refreshStandalone)
+  window
+    .matchMedia?.('(display-mode: standalone)')
+    ?.removeEventListener?.('change', refreshStandalone)
   listenersAttached = false
 }
 

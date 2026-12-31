@@ -152,9 +152,8 @@ export const useContactsStore = defineStore('contacts', () => {
     for (const target of Array.isArray(targets) ? targets : []) {
       if (!target || target.id === sourceId) continue
       let didChange = false
-      const nextEmergencyContacts = (Array.isArray(target.emergencyContacts)
-        ? target.emergencyContacts
-        : []
+      const nextEmergencyContacts = (
+        Array.isArray(target.emergencyContacts) ? target.emergencyContacts : []
       ).map((ec) => {
         if (String(ec?.linkedContactId ?? '') !== sourceId) return ec
         const same =
@@ -200,9 +199,8 @@ export const useContactsStore = defineStore('contacts', () => {
     for (const target of Array.isArray(targets) ? targets : []) {
       if (!target || target.id === sourceId) continue
       let didChange = false
-      const nextEmergencyContacts = (Array.isArray(target.emergencyContacts)
-        ? target.emergencyContacts
-        : []
+      const nextEmergencyContacts = (
+        Array.isArray(target.emergencyContacts) ? target.emergencyContacts : []
       ).map((ec) => {
         if (String(ec?.linkedContactId ?? '') !== sourceId) return ec
         didChange = true
@@ -239,7 +237,9 @@ export const useContactsStore = defineStore('contacts', () => {
    * @returns {Promise<void>}
    */
   async function attemptRestoreContacts(records) {
-    const list = Array.isArray(records) ? records.filter((c) => c && typeof c.id === 'string' && c.id) : []
+    const list = Array.isArray(records)
+      ? records.filter((c) => c && typeof c.id === 'string' && c.id)
+      : []
     if (!list.length) return
     try {
       await saveContactsBulk(list)
@@ -416,7 +416,9 @@ export const useContactsStore = defineStore('contacts', () => {
         const previousSource = previous.find((item) => item.id === updated.id)
         if (previousSource) await attemptRestoreContacts([previousSource])
         if (savedAffected.length > 0) {
-          const previousAffected = previous.filter((item) => savedAffected.some((saved) => saved.id === item.id))
+          const previousAffected = previous.filter((item) =>
+            savedAffected.some((saved) => saved.id === item.id),
+          )
           await attemptRestoreContacts(previousAffected)
         } else {
           // If source saved but affected save failed before/without bulk completion,
@@ -524,7 +526,9 @@ export const useContactsStore = defineStore('contacts', () => {
     try {
       // Save incrementally so partial failures can be rolled back precisely.
       for (const contact of contactsToUpsert) {
-        saved.push(await saveContact(sanitizeSelfLinkedEmergencyContacts(normalizeContactRecord(contact))))
+        saved.push(
+          await saveContact(sanitizeSelfLinkedEmergencyContacts(normalizeContactRecord(contact))),
+        )
       }
 
       const mergedById = new Map(previous.map((item) => [item.id, item]))
@@ -546,7 +550,10 @@ export const useContactsStore = defineStore('contacts', () => {
       // Refresh other contacts that reference imported/merged source contacts.
       for (const source of saved) {
         const sourceForRefresh = mergedById.get(source.id) ?? source
-        const affectedTargets = findContactsReferencing([...mergedById.values()], sourceForRefresh.id)
+        const affectedTargets = findContactsReferencing(
+          [...mergedById.values()],
+          sourceForRefresh.id,
+        )
         const refreshed = refreshLinkedSnapshotsOnTargets(affectedTargets, sourceForRefresh)
         for (const item of refreshed) {
           affectedToSaveById.set(item.id, item)
@@ -589,7 +596,9 @@ export const useContactsStore = defineStore('contacts', () => {
         const previousAffected = previous.filter((item) => intendedIds.has(item.id))
         await attemptRestoreContacts(previousAffected)
       } else if (refreshedAffected.length > 0) {
-        const previousAffected = previous.filter((item) => refreshedAffected.some((s) => s.id === item.id))
+        const previousAffected = previous.filter((item) =>
+          refreshedAffected.some((s) => s.id === item.id),
+        )
         await attemptRestoreContacts(previousAffected)
       }
 

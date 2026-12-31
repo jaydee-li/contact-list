@@ -52,16 +52,18 @@ function openDetail() {
 </script>
 
 <template>
-  <article
-    class="contact-card"
-    tabindex="0"
-    :aria-label="t('quickCard.openDetails', { name: contact.displayName })"
-    @click="openDetail"
-    @keydown.enter.self="openDetail"
-    @keydown.space.self.prevent="openDetail"
-  >
+  <article class="contact-card" @click="openDetail">
     <div class="contact-card__header">
-      <h2 class="contact-card__display-name">{{ contact.displayName }}</h2>
+      <h2 class="contact-card__display-name">
+        <button
+          type="button"
+          class="contact-card__title-btn"
+          :aria-label="t('quickCard.openDetails', { name: contact.displayName })"
+          @click.stop="openDetail"
+        >
+          {{ contact.displayName }}
+        </button>
+      </h2>
       <p v-if="legalName" class="contact-card__legal-name">{{ legalName }}</p>
     </div>
 
@@ -70,8 +72,11 @@ function openDetail() {
     </p>
 
     <div v-if="primaryPhone" class="contact-card__actions" :data-tour="dataTour || undefined">
-      <PhoneActionButtons :phone="primaryPhone" :default-country-code="defaultCountryCode" />
+      <PhoneActionButtons
+        :phone="primaryPhone"
+        :default-country-code="defaultCountryCode"
+        :context-label="contact.displayName"
+      />
     </div>
   </article>
 </template>
-

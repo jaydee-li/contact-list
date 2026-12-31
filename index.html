@@ -1,16 +1,20 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#162b4c">
-    <meta name="color-scheme" content="dark light">
-    <meta name="description" content="Private, offline-first contact manager for field overseers.">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Emergency Contact App">
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#162b4c" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Private, offline-first emergency contact manager for field overseers. Works offline and installs as a PWA."
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="ECA" />
     <title>Emergency Contact App</title>
     <script>
       ;(() => {
@@ -32,14 +36,27 @@
             const m6 = /^#([0-9a-f]{6})$/.exec(value)
             return m6 ? `#${m6[1]}` : null
           }
+          const locale = localStorage.getItem('ocm_locale') === 'tet' ? 'tet' : 'en'
           const baseColor = normalizeHex(localStorage.getItem(STORAGE_KEYS.baseColor) || '')
           const modeRaw = localStorage.getItem(STORAGE_KEYS.colorMode)
           const colorMode = modeRaw === 'light' ? 'light' : 'dark'
           const bg = baseColor || (colorMode === 'light' ? DEFAULT_LIGHT : DEFAULT_DARK)
+          const intVal = Number.parseInt(bg.slice(1), 16)
+          const linearize = (channel) => {
+            const srgb = channel / 255
+            return srgb <= 0.03928 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+          }
+          const luminance =
+            0.2126 * linearize((intVal >> 16) & 255) +
+            0.7152 * linearize((intVal >> 8) & 255) +
+            0.0722 * linearize(intVal & 255)
+          const effectiveMode = luminance < 0.45 ? 'dark' : 'light'
           const root = document.documentElement
+          root.lang = locale
           root.style.backgroundColor = bg
           root.style.setProperty('--bg-color', bg)
-          root.dataset.theme = baseColor ? 'custom' : colorMode
+          root.dataset.theme = effectiveMode
+          root.style.colorScheme = effectiveMode
           const meta = document.querySelector('meta[name="theme-color"]')
           if (meta) meta.setAttribute('content', bg)
         } catch {

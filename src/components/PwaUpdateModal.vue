@@ -10,13 +10,10 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div
-    v-if="show"
-    class="pwa-install-banner"
-    role="status"
-    aria-live="polite"
-    :aria-label="t('pwa.update.title')"
-  >
+  <div v-if="show" class="pwa-install-banner">
+    <span class="sr-only" role="status">{{
+      `${t('pwa.update.title')} — ${t('pwa.update.message')}`
+    }}</span>
     <div class="pwa-install-banner__inner card">
       <div class="pwa-install-banner__content">
         <p class="pwa-install-banner__title">{{ t('pwa.update.title') }}</p>

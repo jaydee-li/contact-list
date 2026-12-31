@@ -177,7 +177,10 @@ describe('TagsView', () => {
 
     // 1. Rename 'bidau' -> 'bidau west'
     const bidauRow = wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau'))
-    await bidauRow.findAll('button').find((b) => b.text() === 'Rename').trigger('click')
+    await bidauRow
+      .findAll('button')
+      .find((b) => b.text() === 'Rename')
+      .trigger('click')
     await bidauRow.find('input').setValue('Bidau West')
     await bidauRow.find('form').trigger('submit')
     await flushPromises()
@@ -192,10 +195,14 @@ describe('TagsView', () => {
 
     // 2. Merge 'bidau west' -> 'medical'
     const westRow = wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau West'))
-    await westRow.findAll('button').find((b) => b.text() === 'Merge').trigger('click')
+    await westRow
+      .findAll('button')
+      .find((b) => b.text() === 'Merge')
+      .trigger('click')
     await flushPromises()
 
-    const mergeRow = () => wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau West'))
+    const mergeRow = () =>
+      wrapper.findAll('.tag-row').find((row) => row.text().includes('Bidau West'))
     await mergeRow().find('select').setValue('medical')
     await flushPromises()
     await mergeRow().find('form.tag-inline-panel').trigger('submit')
@@ -208,9 +215,15 @@ describe('TagsView', () => {
 
     // 3. Delete 'comoro' (removes tag without deleting Joao Martins)
     const comoroRow = wrapper.findAll('.tag-row').find((row) => row.text().includes('Comoro'))
-    await comoroRow.findAll('button').find((b) => b.text() === 'Delete').trigger('click')
+    await comoroRow
+      .findAll('button')
+      .find((b) => b.text() === 'Delete')
+      .trigger('click')
     expect(comoroRow.text()).toContain('Remove "Comoro" from 1 contact(s)?')
-    await comoroRow.findAll('button').find((b) => b.text() === 'Remove Tag').trigger('click')
+    await comoroRow
+      .findAll('button')
+      .find((b) => b.text() === 'Remove Tag')
+      .trigger('click')
     await flushPromises()
 
     expect(tagsStore.tags).not.toContain('comoro')

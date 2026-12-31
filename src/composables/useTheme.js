@@ -58,6 +58,7 @@ export function applyThemeToDocument(baseColor, colorMode) {
   const hasCustomBase = Boolean(normalizeHex(baseColor))
 
   root.dataset.theme = hasCustomBase ? palette.colorMode : colorMode === 'light' ? 'light' : 'dark'
+  root.style.colorScheme = palette.colorMode
   root.style.backgroundColor = palette['--bg-color']
 
   const themeColorMeta = document.querySelector('meta[name="theme-color"]')

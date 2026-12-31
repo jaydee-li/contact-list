@@ -127,8 +127,22 @@ describe('emergencyContactResolver', () => {
 
   it('resolves a list of emergency contacts in order', () => {
     const entries = [
-      { id: 'ec-a', linkedContactId: 'source-1', name: 'Stale', relationship: 'Sister', email: '', phones: [] },
-      { id: 'ec-b', linkedContactId: '', name: 'Manual', relationship: 'Friend', email: '', phones: [] },
+      {
+        id: 'ec-a',
+        linkedContactId: 'source-1',
+        name: 'Stale',
+        relationship: 'Sister',
+        email: '',
+        phones: [],
+      },
+      {
+        id: 'ec-b',
+        linkedContactId: '',
+        name: 'Manual',
+        relationship: 'Friend',
+        email: '',
+        phones: [],
+      },
     ]
     const resolved = resolveEmergencyContacts(entries, buildContactsById([makeSource()]))
     expect(resolved.map((item) => item.name)).toEqual(['Ana Source', 'Manual'])

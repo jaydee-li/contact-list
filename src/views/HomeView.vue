@@ -212,48 +212,49 @@ onMounted(async () => {
 
     <!-- Universal Search + Tag Filter Dropdown (AND Logic) -->
     <div data-tour="home-filters">
-    <div class="filter-bar">
-      <div class="search-input-wrap">
-        <label for="home-search-input" class="sr-only">{{ t('home.searchLabel') }}</label>
-        <input
-          id="home-search-input" data-tour="home-search"
-          v-model="uiStore.searchQuery"
-          type="search"
-          class="input"
-          :placeholder="t('home.searchPlaceholder')"
-        />
-        <button
-          v-if="uiStore.searchQuery"
-          type="button"
-          class="search-clear-btn"
-          :aria-label="t('home.clearSearchLabel')"
-          @click="clearSearch"
-        >
-          <span aria-hidden="true">✕</span>
-        </button>
-      </div>
+      <div class="filter-bar">
+        <div class="search-input-wrap">
+          <label for="home-search-input" class="sr-only">{{ t('home.searchLabel') }}</label>
+          <input
+            id="home-search-input"
+            data-tour="home-search"
+            v-model="uiStore.searchQuery"
+            type="search"
+            class="input"
+            :placeholder="t('home.searchPlaceholder')"
+          />
+          <button
+            v-if="uiStore.searchQuery"
+            type="button"
+            class="search-clear-btn"
+            :aria-label="t('home.clearSearchLabel')"
+            @click="clearSearch"
+          >
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
 
-      <div>
-        <label for="home-tag-filter" class="sr-only">{{ t('home.tagFilterLabel') }}</label>
-        <select
-          id="home-tag-filter" data-tour="home-tag-filter"
-          :value="uiStore.selectedTagFilter"
-          class="select"
-          @change="uiStore.setSelectedTagFilter($event.target.value)"
-        >
-          <option value="">
-            {{ t('home.allContactsOption', { count: contactsStore.contacts.length }) }}
-          </option>
-          <option v-for="tag in tagsStore.tags" :key="tag" :value="tag">
-            {{ formatTagLabel(tag) }} ({{ getTagCount(tag) }})
-          </option>
-          <option :value="UNTAGGED_FILTER">
-            {{ t('tags.untaggedLabel') }} ({{ tagStats.untagged }})
-          </option>
-        </select>
+        <div>
+          <label for="home-tag-filter" class="sr-only">{{ t('home.tagFilterLabel') }}</label>
+          <select
+            id="home-tag-filter"
+            data-tour="home-tag-filter"
+            :value="uiStore.selectedTagFilter"
+            class="select"
+            @change="uiStore.setSelectedTagFilter($event.target.value)"
+          >
+            <option value="">
+              {{ t('home.allContactsOption', { count: contactsStore.contacts.length }) }}
+            </option>
+            <option v-for="tag in tagsStore.tags" :key="tag" :value="tag">
+              {{ formatTagLabel(tag) }} ({{ getTagCount(tag) }})
+            </option>
+            <option :value="UNTAGGED_FILTER">
+              {{ t('tags.untaggedLabel') }} ({{ tagStats.untagged }})
+            </option>
+          </select>
+        </div>
       </div>
-    </div>
-
     </div>
 
     <!-- Results Count & Clear Filters -->
@@ -282,7 +283,11 @@ onMounted(async () => {
     </div>
 
     <!-- Empty Directory State -->
-    <div v-else-if="contactsStore.contacts.length === 0" class="empty-state stack-sm" data-tour="home-empty-state">
+    <div
+      v-else-if="contactsStore.contacts.length === 0"
+      class="empty-state stack-sm"
+      data-tour="home-empty-state"
+    >
       <p class="empty-state__title">{{ t('home.emptyDirectoryTitle') }}</p>
       <p class="field-hint">{{ t('home.emptyDirectoryDescription') }}</p>
       <div>
@@ -370,4 +375,3 @@ onMounted(async () => {
   justify-content: center;
 }
 </style>
-

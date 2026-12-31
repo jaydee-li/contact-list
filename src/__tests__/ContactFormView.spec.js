@@ -256,9 +256,7 @@ describe('ContactFormView', () => {
     expect(secondMount.wrapper.find('#contact-medical-notes').element.value).toBe('Allergy draft')
     expect(secondMount.wrapper.text()).toContain('Unsaved draft restored')
 
-    const clearBtn = secondMount.wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Clear')
+    const clearBtn = secondMount.wrapper.findAll('button').find((b) => b.text() === 'Clear')
     await clearBtn.trigger('click')
     await flushPromises()
 
@@ -325,7 +323,9 @@ describe('ContactFormView', () => {
 
     await wrapper.find('#contact-display-name').setValue('Beto Target')
 
-    const linkInput = wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]')
+    const linkInput = wrapper.find(
+      'input[placeholder="Search contacts by name, phone, or email..."]',
+    )
     await linkInput.setValue('Ana')
     await flushPromises()
 
@@ -344,7 +344,9 @@ describe('ContactFormView', () => {
     const ecNameInput = wrapper.find('input[placeholder="e.g., Jose Soares"]')
     expect(ecNameInput.attributes('disabled')).toBeDefined()
     expect(ecNameInput.element.value).toBe('Ana Source')
-    const ecEmailInput = wrapper.findAll('input[type="email"]').find((el) => el.element.value === 'ana.source@example.com')
+    const ecEmailInput = wrapper
+      .findAll('input[type="email"]')
+      .find((el) => el.element.value === 'ana.source@example.com')
     expect(ecEmailInput).toBeTruthy()
     expect(ecEmailInput.attributes('disabled')).toBeDefined()
 
@@ -353,7 +355,9 @@ describe('ContactFormView', () => {
     // Primary contact still has one phone row; linked emergency contact should not render editable phone rows.
     expect(wrapper.findAll('.phone-input-row').length).toBe(1)
     // Only the primary "Add Phone" button remains (emergency linked card hides its add-phone action).
-    expect(wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone')).length).toBe(1)
+    expect(
+      wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone')).length,
+    ).toBe(1)
 
     await wrapper.find('form.contact-form').trigger('submit')
     await flushPromises()
@@ -390,9 +394,14 @@ describe('ContactFormView', () => {
 
     const { wrapper } = await mountContactForm()
     await wrapper.find('#contact-display-name').setValue('Beto Target')
-    await wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await wrapper
+      .find('input[placeholder="Search contacts by name, phone, or email..."]')
+      .setValue('Ana')
     await flushPromises()
-    await wrapper.findAll('button').find((b) => b.text().includes('Ana Source')).trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Ana Source'))
+      .trigger('click')
     await flushPromises()
 
     const unlinkBtn = wrapper.findAll('button').find((b) => b.text() === 'Unlink')
@@ -506,13 +515,20 @@ describe('ContactFormView', () => {
     const contactsStore = useContactsStore()
 
     await wrapper.find('#contact-display-name').setValue('Draft Target')
-    await wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await wrapper
+      .find('input[placeholder="Search contacts by name, phone, or email..."]')
+      .setValue('Ana')
     await flushPromises()
-    await wrapper.findAll('button').find((b) => b.text().includes('Ana Source')).trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Ana Source'))
+      .trigger('click')
     await flushPromises()
 
     // Simulate source contact changing while draft is open.
-    const source = contactsStore.contacts.find((c) => c.id === '018f0000-0000-7000-8000-000000000002')
+    const source = contactsStore.contacts.find(
+      (c) => c.id === '018f0000-0000-7000-8000-000000000002',
+    )
     await contactsStore.updateContact({
       ...JSON.parse(JSON.stringify(source)),
       displayName: 'Ana Updated',
@@ -536,9 +552,14 @@ describe('ContactFormView', () => {
     const second = await mountContactForm()
     const store2 = useContactsStore()
     await second.wrapper.find('#contact-display-name').setValue('Missing Source Target')
-    await second.wrapper.find('input[placeholder="Search contacts by name, phone, or email..."]').setValue('Ana')
+    await second.wrapper
+      .find('input[placeholder="Search contacts by name, phone, or email..."]')
+      .setValue('Ana')
     await flushPromises()
-    await second.wrapper.findAll('button').find((b) => b.text().includes('Ana Updated')).trigger('click')
+    await second.wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Ana Updated'))
+      .trigger('click')
     await flushPromises()
 
     await store2.deleteContact('018f0000-0000-7000-8000-000000000002')
@@ -599,7 +620,8 @@ describe('ContactFormView', () => {
     // Primary phones: fill first, add second, reorder so second becomes first.
     const phoneNumberInputs = () => wrapper.findAll('input[placeholder="e.g., 7723 4567"]')
     await phoneNumberInputs()[0].setValue('1111')
-    const addPhoneButtons = () => wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone'))
+    const addPhoneButtons = () =>
+      wrapper.findAll('button').filter((b) => b.text().includes('Add Another Phone'))
     await addPhoneButtons()[0].trigger('click') // primary add phone
     await flushPromises()
     await phoneNumberInputs()[0 + 1].setValue('2222') // new primary phone row (second overall is first emergency until index shifts)
@@ -609,35 +631,52 @@ describe('ContactFormView', () => {
     // First primary phone up is disabled; second primary phone is enabled (index 1 in visible list includes emergency phones too? only visible where showMoveControls true)
     await movePhoneUpButtons()[1].trigger('click')
     await flushPromises()
-    const primaryPhones = phoneNumberInputs().slice(0, 2).map((i) => i.element.value)
+    const primaryPhones = phoneNumberInputs()
+      .slice(0, 2)
+      .map((i) => i.element.value)
     expect(primaryPhones).toEqual(['2222', '1111'])
 
     // Emails: fill first, add second, reorder.
     const emailInputs = () => wrapper.findAll('input[type="email"]')
     // emailInputs includes emergency email too (last one is emergency email)
     await emailInputs()[0].setValue('first@example.com')
-    await wrapper.findAll('button').find((b) => b.text().includes('Add Another Email')).trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Add Another Email'))
+      .trigger('click')
     await flushPromises()
     const emailInputsAfterAdd = wrapper.findAll('input[type="email"]')
     await emailInputsAfterAdd[1].setValue('second@example.com')
     const moveEmailDown = wrapper.findAll('button[aria-label="Move Email Address down"]')[0]
     await moveEmailDown.trigger('click')
     await flushPromises()
-    const primaryEmailValues = wrapper.findAll('input[type="email"]').slice(0, 2).map((i) => i.element.value)
+    const primaryEmailValues = wrapper
+      .findAll('input[type="email"]')
+      .slice(0, 2)
+      .map((i) => i.element.value)
     expect(primaryEmailValues).toEqual(['second@example.com', 'first@example.com'])
 
     // Emergency contacts: add a second card, link second card to Ana Source, then move it up.
-    await wrapper.findAll('button').find((b) => b.text().includes('Add Another Emergency Contact')).trigger('click')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Add Another Emergency Contact'))
+      .trigger('click')
     await flushPromises()
-    const linkInputs = wrapper.findAll('input[placeholder="Search contacts by name, phone, or email..."]')
+    const linkInputs = wrapper.findAll(
+      'input[placeholder="Search contacts by name, phone, or email..."]',
+    )
     expect(linkInputs).toHaveLength(2)
     await linkInputs[1].setValue('Ana')
     await flushPromises()
-    const anaResult = wrapper.findAll('.link-result-btn').find((b) => b.text().includes('Ana Source'))
+    const anaResult = wrapper
+      .findAll('.link-result-btn')
+      .find((b) => b.text().includes('Ana Source'))
     await anaResult.trigger('click')
     await flushPromises()
     // Move emergency contact #2 up.
-    const moveEcUpButtons = wrapper.findAll('button').filter((b) => b.attributes('aria-label')?.startsWith('Move Emergency Contact #2 up'))
+    const moveEcUpButtons = wrapper
+      .findAll('button')
+      .filter((b) => b.attributes('aria-label')?.startsWith('Move Emergency Contact #2 up'))
     expect(moveEcUpButtons.length).toBe(1)
     await moveEcUpButtons[0].trigger('click')
     await flushPromises()

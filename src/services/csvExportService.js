@@ -202,7 +202,10 @@ function formatEmergencyContactsForCsv(emergencyContacts, contactsById) {
   if (!Array.isArray(emergencyContacts)) return ''
 
   const resolvedList = contactsById
-    ? resolveEmergencyContacts(emergencyContacts, contactsById instanceof Map ? contactsById : buildContactsById(Object.values(contactsById)))
+    ? resolveEmergencyContacts(
+        emergencyContacts,
+        contactsById instanceof Map ? contactsById : buildContactsById(Object.values(contactsById)),
+      )
     : emergencyContacts
 
   return joinValues(
@@ -295,8 +298,7 @@ export function buildContactsCsv({
   const orderedFields = CSV_EXPORT_FIELDS.filter((field) => selectedKeySet.has(field.key))
 
   const resolvedContactsById =
-    contactsById ||
-    (Array.isArray(contacts) ? buildContactsById(contacts) : null)
+    contactsById || (Array.isArray(contacts) ? buildContactsById(contacts) : null)
 
   const headerRow = orderedFields.map((field) => {
     const label = headerLabelByKey?.[field.key] || field.labelKey
@@ -305,7 +307,9 @@ export function buildContactsCsv({
 
   const rows = (Array.isArray(contacts) ? contacts : []).map((contact) =>
     orderedFields
-      .map((field) => escapeCsvCell(getContactCsvValue(contact, field.key, locale, resolvedContactsById)))
+      .map((field) =>
+        escapeCsvCell(getContactCsvValue(contact, field.key, locale, resolvedContactsById)),
+      )
       .join(','),
   )
 

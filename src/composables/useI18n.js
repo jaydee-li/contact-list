@@ -19,6 +19,18 @@ const dictionaries = { en, tet }
 const currentLocale = ref(getLocale())
 
 /**
+ * Synchronizes `<html lang>` with the active locale when a DOM is available.
+ * @param {SupportedLocale} nextLocale
+ */
+function syncDocumentLang(nextLocale) {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = nextLocale === 'tet' ? 'tet' : 'en'
+  }
+}
+
+syncDocumentLang(currentLocale.value)
+
+/**
  * Resolves a dot-delimited translation key from a dictionary object.
  * @param {Record<string, unknown>} dict
  * @param {string} key
@@ -56,6 +68,7 @@ export function useI18n() {
     const normalized = nextLocale === 'tet' ? 'tet' : 'en'
     currentLocale.value = normalized
     persistLocale(normalized)
+    syncDocumentLang(normalized)
   }
 
   /**
@@ -63,6 +76,7 @@ export function useI18n() {
    */
   function resetLocale() {
     currentLocale.value = DEFAULT_SETTINGS.locale
+    syncDocumentLang(DEFAULT_SETTINGS.locale)
   }
 
   /**

@@ -123,7 +123,9 @@ export function resolveEmergencyContact(emergencyContact, contactsById) {
   }
 
   const sourceContact =
-    contactsById && typeof contactsById.get === 'function' ? contactsById.get(linkedContactId) : undefined
+    contactsById && typeof contactsById.get === 'function'
+      ? contactsById.get(linkedContactId)
+      : undefined
 
   if (sourceContact && typeof sourceContact === 'object') {
     return {

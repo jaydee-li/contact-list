@@ -203,6 +203,35 @@ describe('HomeView, ContactQuickCard & ContactDetailModal', () => {
     expect(uiStore.selectedContactId).toBeNull()
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 
+    // Action links expose context-specific accessible names starting with visible label
+    expect(actionLinks.map((a) => a.attributes('aria-label'))).toEqual([
+      'Call — Maria Soares',
+      'SMS — Maria Soares',
+      'WhatsApp — Maria Soares',
+    ])
+
+    useI18n().setLocale('tet')
+    await flushPromises()
+    expect(mariaCard.findAll('.quick-action-btn').map((a) => a.attributes('aria-label'))).toEqual([
+      'Telefone — Maria Soares',
+      'Mensajen — Maria Soares',
+      'WhatsApp — Maria Soares',
+    ])
+    useI18n().resetLocale()
+    await flushPromises()
+
+    // Card exposes a real button for opening details; <article> has no tabindex/aria-label
+    const cardArticle = mariaCard.find('article.contact-card')
+    expect(cardArticle.attributes('tabindex')).toBeUndefined()
+    expect(cardArticle.attributes('aria-label')).toBeUndefined()
+
+    const titleBtn = mariaCard.find('button.contact-card__title-btn')
+    expect(titleBtn.attributes('aria-label')).toBe('Open details for Maria Soares')
+    await titleBtn.trigger('click')
+    await flushPromises()
+    expect(uiStore.selectedContactId).toBe('018f0000-0000-7000-8000-000000000001')
+    expect(wrapper.findAll('[role="dialog"]')).toHaveLength(1)
+
     // Contact without legal name or phone omits muted subtitle and phone actions gracefully
     expect(anaCard.find('.contact-card__legal-name').exists()).toBe(false)
     expect(anaCard.find('.contact-card__phone').exists()).toBe(false)
@@ -316,7 +345,10 @@ describe('HomeView, ContactQuickCard & ContactDetailModal', () => {
     expect(modal.text()).not.toContain('79990000')
 
     // Missing-link entry renders snapshot fallback safely.
-    await modal.findAll('button').find((b) => b.attributes('aria-label') === 'Close contact details').trigger('click')
+    await modal
+      .findAll('button')
+      .find((b) => b.attributes('aria-label') === 'Close contact details')
+      .trigger('click')
     await flushPromises()
     const carlaCard = wrapper
       .findAllComponents(ContactQuickCard)
@@ -367,10 +399,16 @@ describe('HomeView, ContactQuickCard & ContactDetailModal', () => {
     await flushPromises()
 
     const joaoModal = wrapper.find('[role="dialog"]')
-    await joaoModal.findAll('button').find((b) => b.text() === 'Delete').trigger('click')
+    await joaoModal
+      .findAll('button')
+      .find((b) => b.text() === 'Delete')
+      .trigger('click')
     expect(joaoModal.text()).toContain('Delete "Joao Martins" permanently from this device?')
 
-    await joaoModal.findAll('button').find((b) => b.text() === 'Yes, Delete').trigger('click')
+    await joaoModal
+      .findAll('button')
+      .find((b) => b.text() === 'Yes, Delete')
+      .trigger('click')
     await flushPromises()
 
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)

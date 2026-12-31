@@ -104,7 +104,9 @@ describe('contactStorage & tagStorage services', () => {
     const afterBulk = await getAllContacts()
     expect(afterBulk).toHaveLength(2)
     // Missing dateOfBirth normalizes to empty string for backward compatibility
-    expect(afterBulk.find((c) => c.id === '018f0000-0000-7000-8000-000000000002').dateOfBirth).toBe('')
+    expect(afterBulk.find((c) => c.id === '018f0000-0000-7000-8000-000000000002').dateOfBirth).toBe(
+      '',
+    )
 
     await deleteContact('018f0000-0000-7000-8000-000000000001')
     all = await getAllContacts()

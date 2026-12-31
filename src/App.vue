@@ -1,6 +1,6 @@
 <script setup>
-import { onMounted } from 'vue'
-import { RouterView } from 'vue-router'
+import { onMounted, watch } from 'vue'
+import { RouterView, useRoute } from 'vue-router'
 import BottomNav from './components/BottomNav.vue'
 import ErrorBanner from './components/ErrorBanner.vue'
 import FirstRunTourModal from './components/FirstRunTourModal.vue'
@@ -8,9 +8,22 @@ import InstallToast from './components/InstallToast.vue'
 import IosInstallModal from './components/IosInstallModal.vue'
 import PwaUpdateModal from './components/PwaUpdateModal.vue'
 import { useFirstRunTour } from './composables/useFirstRunTour.js'
+import { useI18n } from './composables/useI18n.js'
 import { useTheme } from './composables/useTheme.js'
 import { usePwaInstall } from './composables/usePwaInstall.js'
 import { usePwaUpdate } from './composables/usePwaUpdate.js'
+
+const route = useRoute()
+const { locale, t } = useI18n()
+
+watch(
+  [() => route.meta.titleKey, locale],
+  ([titleKey]) => {
+    if (typeof document === 'undefined') return
+    document.title = titleKey ? `${t(String(titleKey))} — ${t('app.title')}` : t('app.title')
+  },
+  { immediate: true },
+)
 
 const { applyTheme } = useTheme()
 applyTheme()
@@ -76,11 +89,7 @@ async function handleInstall() {
     />
 
     <IosInstallModal :show="isIosGuideOpen" @close="closeIosGuide" />
-    <PwaUpdateModal
-      :show="needRefresh"
-      @update="applyUpdate"
-      @close="closeUpdatePrompt"
-    />
+    <PwaUpdateModal :show="needRefresh" @update="applyUpdate" @close="closeUpdatePrompt" />
 
     <BottomNav />
   </div>

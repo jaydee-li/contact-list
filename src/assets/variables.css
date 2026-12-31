@@ -10,6 +10,8 @@
  */
 
 :root {
+  color-scheme: dark;
+
   /* ========================================================================
    * 1. Dynamic Single-Color Theme Palette (Default Dark Bluish Base: #162b4c)
    * ======================================================================== */
@@ -100,6 +102,7 @@
 /* Light Mode Fallback Theme (when baseColor is unset and colorMode is 'light') */
 :root[data-theme='light'],
 .theme-light {
+  color-scheme: light;
   --bg-color: #e6eef8;
   --text-color: #0f172a;
   --accent-color: #c2782e;

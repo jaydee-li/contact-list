@@ -225,9 +225,7 @@ describe('ImportExportView & ImportDiffReview', () => {
     expect(diffReview.text()).toContain('Incoming is newer')
     expect(diffReview.text()).toContain('Bidau Santana')
     // Only changed fields appear in table
-    const firstConflictFields = diffReview
-      .findAll('tbody .diff-col-field')
-      .map((el) => el.text())
+    const firstConflictFields = diffReview.findAll('tbody .diff-col-field').map((el) => el.text())
     expect(firstConflictFields).toEqual(['Address', 'Medical Notes'])
 
     await diffReview
@@ -273,16 +271,18 @@ describe('ImportExportView & ImportDiffReview', () => {
     const tagsStore = useTagsStore()
 
     expect(contactsStore.contacts).toHaveLength(4)
-    expect(
-      contactsStore.contacts.find((c) => c.displayName === 'Maria Soares').address,
-    ).toBe('Bidau Santana')
+    expect(contactsStore.contacts.find((c) => c.displayName === 'Maria Soares').address).toBe(
+      'Bidau Santana',
+    )
     // Skipped update left Joao Martins unchanged
-    expect(
-      contactsStore.contacts.find((c) => c.displayName === 'Joao Martins').address,
-    ).toBe('Comoro')
+    expect(contactsStore.contacts.find((c) => c.displayName === 'Joao Martins').address).toBe(
+      'Comoro',
+    )
     expect(tagsStore.tags).toContain('atauro')
     expect(tagsStore.tags).not.toContain('skippedonly')
-    expect(wrapper.text()).toContain('Import complete: added 1 and updated 1 contact(s), synced 1 new tag(s).')
+    expect(wrapper.text()).toContain(
+      'Import complete: added 1 and updated 1 contact(s), synced 1 new tag(s).',
+    )
   })
 
   it('shows inline validation error when importing malformed JSON', async () => {
@@ -432,7 +432,9 @@ describe('ImportExportView & ImportDiffReview', () => {
     const getCsvError = () => csvCard.querySelector('.field-error')
 
     // Filter by tag scope inside CSV card
-    const csvTagRadio = csvCard.querySelector('input[type="radio"][name="csv-export-scope"][value="tags"]')
+    const csvTagRadio = csvCard.querySelector(
+      'input[type="radio"][name="csv-export-scope"][value="tags"]',
+    )
     csvTagRadio.checked = true
     csvTagRadio.dispatchEvent(new Event('change', { bubbles: true }))
     await flushPromises()
@@ -470,7 +472,9 @@ describe('ImportExportView & ImportDiffReview', () => {
     expect(downloadSpy).not.toHaveBeenCalled()
 
     // No columns selected -> column validation error
-    const csvAllRadio = csvCard.querySelector('input[type="radio"][name="csv-export-scope"][value="all"]')
+    const csvAllRadio = csvCard.querySelector(
+      'input[type="radio"][name="csv-export-scope"][value="all"]',
+    )
     csvAllRadio.checked = true
     csvAllRadio.dispatchEvent(new Event('change', { bubbles: true }))
     await flushPromises()

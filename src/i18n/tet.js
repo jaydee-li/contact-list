@@ -38,7 +38,8 @@ export default {
     },
     transfer: {
       title: 'Backup',
-      subtitle: 'Kria backup no hafoun informasaun kontaktu nian ho file .json, .csv, no .vcard nian',
+      subtitle:
+        'Kria backup no hafoun informasaun kontaktu nian ho file .json, .csv, no .vcard nian',
     },
     settings: {
       title: 'Konfigurasaun',
@@ -46,11 +47,13 @@ export default {
     },
   },
   settings: {
+    versionBadge: 'Versaun aplikasaun {version}',
     preferencesTitle: 'Aplikasaun nia opsaun sira',
     languageLabel: 'Lingua',
     languageHint: 'Troka interface entre Inglés no Tetun Dili.',
     defaultGroupLabel: 'Grupu neʼebé loke kedas',
-    defaultGroupHint: 'Hili grupu ida neʼebé sei loke kedas kunadu Ita-Boot loke aplikasaun neʼe ba parte "Buka".',
+    defaultGroupHint:
+      'Hili grupu ida neʼebé sei loke kedas kunadu Ita-Boot loke aplikasaun neʼe ba parte "Buka".',
     allContactsOption: 'La iha / Kontaktu Hotu',
     defaultCountryCodeLabel: 'Kode ba numeru kontaktu nasaun nian',
     defaultCountryCodeHint: 'Hili kode ba numeru kontaktu nasaun nian neʼebé sai uza baibain.',
@@ -59,8 +62,7 @@ export default {
     customCountryCodePlaceholder: 'ez., 886',
     themeTitle: 'Hili Kor',
     baseColorLabel: 'Hili kor neʼebé Ita gosta',
-    baseColorHint:
-      'Hili kor ida neʼebé sei uza iha aplikasaun tomak.',
+    baseColorHint: 'Hili kor ida neʼebé sei uza iha aplikasaun tomak.',
     colorModeLabel: 'Hili kor baibain (se Ita la hili kor espesífiku)',
     darkMode: 'Nakukun',
     lightMode: 'Naroman',
@@ -84,7 +86,8 @@ export default {
       showWelcomeAgain: 'Hatudu fali mensajen benvindu',
       overview: {
         label: 'Tutoriál Jerál ba Aplikasaun',
-        description: 'Matadalan badak ho hakat balu atu hatudu tab prinsipal sira no saida mak sira halo.',
+        description:
+          'Matadalan badak ho hakat balu atu hatudu tab prinsipal sira no saida mak sira halo.',
       },
       addContact: {
         label: 'Aumenta Kontaktu',
@@ -105,8 +108,7 @@ export default {
     },
 
     dangerZoneTitle: 'Apaga Dadus Lokal Hotu (Privacidade)',
-    dangerZoneDescription:
-      'Apaga permanente kontaktu no Grupu hotu husi aplikasaun neʼe.',
+    dangerZoneDescription: 'Apaga permanente kontaktu no Grupu hotu husi aplikasaun neʼe.',
     wipeStepOneButton: 'Apaga Dadus Lokal Hotu',
     wipeConfirmTitle: 'Konfirma Apaga Dadus Permanente',
     wipeConfirmPrompt:
@@ -174,7 +176,8 @@ export default {
     moveDown: 'Muda tun',
     moveUpAria: 'Muda {item} sae',
     moveDownAria: 'Muda {item} tun',
-    primaryPhoneHint: 'Numeru telefone primeiru mak uza ba asaun Telefone, Mensajen, no WhatsApp lalais.',
+    primaryPhoneHint:
+      'Numeru telefone primeiru mak uza ba asaun Telefone, Mensajen, no WhatsApp lalais.',
     emailsTitle: 'Email',
     addEmailButton: 'Aumenta Email',
     addAnotherEmailButton: 'Aumenta Email Seluk',
@@ -187,8 +190,7 @@ export default {
     addressPlaceholder: 'Estrada, aldeia, suku, fatin besik...',
     gpsLabel: 'Koordenada GPS',
     gpsPlaceholder: 'ez., -8.556856, 125.560314',
-    gpsHint:
-      'Ketik kode ba "latitude, longitude" iha offline, ka hili iha mapa bainhira online.',
+    gpsHint: 'Ketik kode ba "latitude, longitude" iha offline, ka hili iha mapa bainhira online.',
     gpsValidBadge: 'Koordenada válidu ({lat}, {lng})',
     gpsInvalidHint: 'Presiza formatu desimál "lat, lng" (ez., -8.556856, 125.560314).',
     pickOnMapButton: 'Hili iha Mapa',
@@ -213,7 +215,8 @@ export default {
     linkExistingPlaceholder: 'Buka kontaktu tuir naran, telefone, ka email...',
     linkedToLabel: 'Liga ho {name}',
     unlinkButton: 'Hasai ligasaun',
-    linkedManagedHint: 'Naran, email, no numeru telefone mai husi kontaktu ne’ebé liga. Atualiza iha kontaktu ne’e.',
+    linkedManagedHint:
+      'Naran, email, no numeru telefone mai husi kontaktu ne’ebé liga. Atualiza iha kontaktu ne’e.',
     linkNoMatches: 'La hetan kontaktu ne’ebé hanesan.',
     linkNoContacts: 'La iha kontaktu seluk atu liga.',
     clearButton: 'Apaga Formuláriu',
@@ -233,8 +236,7 @@ export default {
     searching: 'Buka hela...',
     noResults: 'La hetan fatin ne’ebé hanesan. Koko buka seluk ka klik kedas iha mapa.',
     searchError: 'La konsege buka fatin agora. Ita bele klik ka dada pin iha mapa nafatin.',
-    offlineWarning:
-      'Ita agora offline. Mapa no buka fatin presiza koneksaun internet.',
+    offlineWarning: 'Ita agora offline. Mapa no buka fatin presiza koneksaun internet.',
     instructions: 'Klik iha fatin naran de’it iha mapa ka dada pin hodi troka koordenada.',
     selectedCoordsLabel: 'Koordenada ne’ebé Hili',
     useCoordinatesButton: 'Uza Koordenada',
@@ -252,7 +254,8 @@ export default {
     emptyDirectoryDescription: 'Aumenta ita-nia kontaktu primeiru ka importa husi file backup.',
     addFirstContact: 'Aumenta Kontaktu',
     emptyFilteredTitle: 'La hetan kontaktu ne’ebé hanesan',
-    emptyFilteredDescription: 'Koko troka liafuan neʼebé Ita-Boot uza atu buka ka filtru Grupu ne’ebé hili.',
+    emptyFilteredDescription:
+      'Koko troka liafuan neʼebé Ita-Boot uza atu buka ka filtru Grupu ne’ebé hili.',
     emptyOnboarding: {
       title: 'Hakarak hahu lalais?',
       tourAddFirst: 'Tutoriál: Aumenta ita-nia kontaktu primeiru',
@@ -392,31 +395,38 @@ export default {
       steps: {
         settings: {
           title: 'Hahu iha Konfigurasaun',
-          description: 'Hili lingua, kor, no estandar sira iha ne’e. Ita bele loke fali tutoriál iha tempu saida de’it.',
+          description:
+            'Hili lingua, kor, no estandar sira iha ne’e. Ita bele loke fali tutoriál iha tempu saida de’it.',
         },
         installCard: {
           title: 'Instala ba uzu offline',
-          description: 'Tau aplikasaun ne’e iha Ekran Prinsipal ka komputadór atu kontaktu sira disponível maski la iha ligasaun.',
+          description:
+            'Tau aplikasaun ne’e iha Ekran Prinsipal ka komputadór atu kontaktu sira disponível maski la iha ligasaun.',
         },
         bottomNav: {
           title: 'Naviga entre pájina sira',
-          description: 'Uza barra iha kraik ne’e atu muda pájina. Pontu sira tuirmai sei ba pájina seluk atu hatudu fatin ba funsaun ida-idak.',
+          description:
+            'Uza barra iha kraik ne’e atu muda pájina. Pontu sira tuirmai sei ba pájina seluk atu hatudu fatin ba funsaun ida-idak.',
         },
         tags: {
           title: 'Kria Grupu uluk',
-          description: 'Iha pájina Grupu: grupu ajuda organiza ema sira. Kria iha ne’e antes atu tau ba kontaktu.',
+          description:
+            'Iha pájina Grupu: grupu ajuda organiza ema sira. Kria iha ne’e antes atu tau ba kontaktu.',
         },
         add: {
           title: 'Aumenta kontaktu',
-          description: 'Iha pájina Aumenta: save naran, telefone, GPS, nota, no kontaktu emerjénsia atu uza offline.',
+          description:
+            'Iha pájina Aumenta: save naran, telefone, GPS, nota, no kontaktu emerjénsia atu uza offline.',
         },
         search: {
           title: 'Buka no kontaktu ema',
-          description: 'Iha pájina Buka: buka no filtra lista, depois klik karta ida atu haree detallu ka uza asaun lalais Telefone/Mensajen/WhatsApp.',
+          description:
+            'Iha pájina Buka: buka no filtra lista, depois klik karta ida atu haree detallu ka uza asaun lalais Telefone/Mensajen/WhatsApp.',
         },
         backups: {
           title: 'Backup no restaura',
-          description: 'Iha pájina Backup: esporta backup JSON/CSV ka importa file .json atu kahur kontaktu ho seguru iha aplikasaun ne’e.',
+          description:
+            'Iha pájina Backup: esporta backup JSON/CSV ka importa file .json atu kahur kontaktu ho seguru iha aplikasaun ne’e.',
         },
       },
     },
@@ -425,15 +435,18 @@ export default {
       steps: {
         displayName: {
           title: 'Hahu ho Naran Bolu',
-          description: 'Ne’e mak kampu ida de’it ne’ebé presiza. Uza naran ne’ebé fasil atu hatene lalais iha emerjénsia.',
+          description:
+            'Ne’e mak kampu ida de’it ne’ebé presiza. Uza naran ne’ebé fasil atu hatene lalais iha emerjénsia.',
         },
         phones: {
           title: 'Aumenta numeru telefone',
-          description: 'Aumenta numeru ida ka liu. Numeru primeiru mak uza ba asaun lalais Telefone, Mensajen, no WhatsApp.',
+          description:
+            'Aumenta numeru ida ka liu. Numeru primeiru mak uza ba asaun lalais Telefone, Mensajen, no WhatsApp.',
         },
         tags: {
           title: 'Hili Grupu',
-          description: 'Hili Grupu ne’ebé iha ona atu organiza kontaktu. Se seidauk iha, kria iha tab Grupu—ita-nia draft sei save automátiku.',
+          description:
+            'Hili Grupu ne’ebé iha ona atu organiza kontaktu. Se seidauk iha, kria iha tab Grupu—ita-nia draft sei save automátiku.',
         },
         gps: {
           title: 'Aumenta fatin (opsionál)',
@@ -441,27 +454,33 @@ export default {
         },
         mapPicker: {
           title: 'Hili fatin iha mapa',
-          description: 'Bainhira online, klik Hili iha Mapa atu buka fatin no tau pin. Opsionál de’it.',
+          description:
+            'Bainhira online, klik Hili iha Mapa atu buka fatin no tau pin. Opsionál de’it.',
         },
         offlineGps: {
           title: 'Offline? Kole koordenada',
-          description: 'La presiza ligasaun: kole "latitude, longitude" desimál diretamente ba kampu GPS.',
+          description:
+            'La presiza ligasaun: kole "latitude, longitude" desimál diretamente ba kampu GPS.',
         },
         notes: {
           title: 'Nota médiku no adisionál',
-          description: 'Hakerek alerjia, tipu raan, aimoruk, ka avizu médiku iha Nota Médiku, no informasaun seluk iha Nota Adisionál.',
+          description:
+            'Hakerek alerjia, tipu raan, aimoruk, ka avizu médiku iha Nota Médiku, no informasaun seluk iha Nota Adisionál.',
         },
         emergencyContacts: {
           title: 'Aumenta kontaktu emerjénsia',
-          description: 'Tau naran, relasaun, email, no numeru telefone ida ka liu—ka buka no liga kontaktu ne’ebé kria tiha ona atu sira-nia dadus sempre atualiza hamutuk.',
+          description:
+            'Tau naran, relasaun, email, no numeru telefone ida ka liu—ka buka no liga kontaktu ne’ebé kria tiha ona atu sira-nia dadus sempre atualiza hamutuk.',
         },
         save: {
           title: 'Save bainhira prontu',
-          description: 'Klik Save Kontaktu atu rai dadus ne’e iha aplikasaun ida-ne’e. Ita bele troka depois.',
+          description:
+            'Klik Save Kontaktu atu rai dadus ne’e iha aplikasaun ida-ne’e. Ita bele troka depois.',
         },
         goToTags: {
           title: 'Presiza Grupu uluk?',
-          description: 'Ba iha Grupu atu kria agora. La preokupa—draft kontaktu nian sei iha nafatin bainhira ita fila.',
+          description:
+            'Ba iha Grupu atu kria agora. La preokupa—draft kontaktu nian sei iha nafatin bainhira ita fila.',
         },
       },
     },
@@ -470,7 +489,8 @@ export default {
       steps: {
         search: {
           title: 'Buka lalais',
-          description: 'Hakerek naran, telefone, email, hela fatin, nota, ka Grupu atu hetan ema lalais.',
+          description:
+            'Hakerek naran, telefone, email, hela fatin, nota, ka Grupu atu hetan ema lalais.',
         },
         filter: {
           title: 'Filtra tuir Grupu',
@@ -478,7 +498,8 @@ export default {
         },
         openCard: {
           title: 'Loke karta kontaktu',
-          description: 'Klik karta atu haree detallu hotu. Ita mos bele uza asaun lalais husi karta.',
+          description:
+            'Klik karta atu haree detallu hotu. Ita mos bele uza asaun lalais husi karta.',
         },
         quickActions: {
           title: 'Kontaktu ho klik ida',
@@ -486,11 +507,13 @@ export default {
         },
         detailActions: {
           title: 'Asaun liu iha detallu',
-          description: 'Husi detallu ita bele troka, apaga, ka loke direksaun GPS bainhira koordenada iha.',
+          description:
+            'Husi detallu ita bele troka, apaga, ka loke direksaun GPS bainhira koordenada iha.',
         },
         emptyTip: {
           title: 'Seidauk iha kontaktu atu buka',
-          description: 'Aumenta kontaktu primeiru ka importa backup .json atu koko buka no asaun lalais. Ita bele hahu tutoriál sira-ne’e husi Konfigurasaun ka pájina mamuk.',
+          description:
+            'Aumenta kontaktu primeiru ka importa backup .json atu koko buka no asaun lalais. Ita bele hahu tutoriál sira-ne’e husi Konfigurasaun ka pájina mamuk.',
         },
       },
     },
@@ -499,15 +522,18 @@ export default {
       steps: {
         jsonCard: {
           title: 'Backup JSON rai buat hotu',
-          description: 'Uza JSON ba backup kompletu ne’ebé bele restaura depois. Nia inklui detallu kontaktu atu kahur ho seguru.',
+          description:
+            'Uza JSON ba backup kompletu ne’ebé bele restaura depois. Nia inklui detallu kontaktu atu kahur ho seguru.',
         },
         jsonExport: {
           title: 'Hili saida mak atu esporta',
-          description: 'Hili Kontaktu Hotu, Grupu ida, ka Kontaktu Espesífiku, depois download file backup .json.',
+          description:
+            'Hili Kontaktu Hotu, Grupu ida, ka Kontaktu Espesífiku, depois download file backup .json.',
         },
         csvCard: {
           title: 'CSV ba spreadsheet',
-          description: 'CSV di’ak ba imprime ka fahe hanesan spreadsheet. CSV mak esporta de’it (la importa).',
+          description:
+            'CSV di’ak ba imprime ka fahe hanesan spreadsheet. CSV mak esporta de’it (la importa).',
         },
         csvColumns: {
           title: 'Hili koluna no ámbitu CSV',
@@ -515,7 +541,8 @@ export default {
         },
         importHint: {
           title: 'Presiza restaura ka kahur?',
-          description: 'Uza importa JSON iha kraik atu haree mudansa antes save. Atu haree matadalan kompletu, loke “Importa Kontaktu atu Hahu”.',
+          description:
+            'Uza importa JSON iha kraik atu haree mudansa antes save. Atu haree matadalan kompletu, loke “Importa Kontaktu atu Hahu”.',
         },
       },
     },
@@ -524,15 +551,18 @@ export default {
       steps: {
         chooseFile: {
           title: 'Hili file backup .json',
-          description: 'Klik área importa atu hili file backup husi aplikasaun ne’e. Tutoriál kontinua automátiku; sei la save antes ita konfirma.',
+          description:
+            'Klik área importa atu hili file backup husi aplikasaun ne’e. Tutoriál kontinua automátiku; sei la save antes ita konfirma.',
         },
         summary: {
           title: 'Haree rezumu',
-          description: 'Haree kontaktu hira mak foun, la muda, ka presiza revizaun antes ita kontinua.',
+          description:
+            'Haree kontaktu hira mak foun, la muda, ka presiza revizaun antes ita kontinua.',
         },
         diff: {
           title: 'Rezolve diferensa ho seguru',
-          description: 'Ba kontaktu ne’ebé muda, kompara Ezistente ho Foun no hili Simu ka Husik ba ida-idak. Tutoriál kontinua bainhira rezumu mosu.',
+          description:
+            'Ba kontaktu ne’ebé muda, kompara Ezistente ho Foun no hili Simu ka Husik ba ida-idak. Tutoriál kontinua bainhira rezumu mosu.',
         },
         confirm: {
           title: 'Konfirma no save',
@@ -570,7 +600,8 @@ export default {
     },
     update: {
       title: 'Atualizasaun Foun',
-      message: 'Versaun foun prontu ona. Reinisia aplikasaun atu loke versaun foun no file offline foun.',
+      message:
+        'Versaun foun prontu ona. Reinisia aplikasaun atu loke versaun foun no file offline foun.',
       updateNow: 'Reinisia & Atualiza',
       later: 'Depois',
     },

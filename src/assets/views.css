@@ -109,6 +109,15 @@
   overflow-wrap: anywhere;
 }
 
+.contact-card__title-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 .contact-card__legal-name {
   font-size: var(--text-sm);
   color: var(--text-muted);
@@ -934,7 +943,7 @@
   border-bottom: 1px solid var(--border-color);
 }
 
-.diff-table th {
+.diff-table thead th {
   background-color: var(--surface-elevated);
   font-size: var(--text-xs);
   text-transform: uppercase;
@@ -942,7 +951,8 @@
   color: var(--text-muted);
 }
 
-.diff-table tr:last-child td {
+.diff-table tr:last-child td,
+.diff-table tr:last-child th {
   border-bottom: none;
 }
 

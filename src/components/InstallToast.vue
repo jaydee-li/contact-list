@@ -23,14 +23,19 @@ const primaryLabel = computed(() => {
 </script>
 
 <template>
-  <div v-if="show" class="pwa-install-banner" role="status" aria-live="polite" aria-label="Install app prompt">
+  <div v-if="show" class="pwa-install-banner">
+    <span class="sr-only" role="status">{{ title }} — {{ message }}</span>
     <div class="pwa-install-banner__inner card">
       <div class="pwa-install-banner__content">
         <p class="pwa-install-banner__title">{{ title }}</p>
         <p class="pwa-install-banner__message">{{ message }}</p>
       </div>
       <div class="pwa-install-banner__actions">
-        <button type="button" class="btn btn-primary btn-sm" @click="isIos ? emit('show-ios-guide') : emit('install')">
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          @click="isIos ? emit('show-ios-guide') : emit('install')"
+        >
           {{ primaryLabel }}
         </button>
         <button type="button" class="btn btn-secondary btn-sm" @click="emit('dismiss')">
@@ -40,4 +45,3 @@ const primaryLabel = computed(() => {
     </div>
   </div>
 </template>
-

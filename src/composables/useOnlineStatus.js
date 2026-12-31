@@ -10,7 +10,8 @@ import { onMounted, onUnmounted, ref } from 'vue'
  * @returns {{ isOnline: import('vue').Ref<boolean> }}
  */
 export function useOnlineStatus() {
-  const readOnlineState = () => (typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : true)
+  const readOnlineState = () =>
+    typeof navigator !== 'undefined' ? Boolean(navigator.onLine) : true
   const isOnline = ref(readOnlineState())
 
   function handleOnline() {

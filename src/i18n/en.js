@@ -46,11 +46,13 @@ export default {
     },
   },
   settings: {
+    versionBadge: 'App Version {version}',
     preferencesTitle: 'App Preferences',
     languageLabel: 'Language',
     languageHint: 'Switch the interface between English and Tetun Dili.',
     defaultGroupLabel: 'Default Startup Tag',
-    defaultGroupHint: 'Select which tag/group is selected by default when you first open the app to the "Search" tab.',
+    defaultGroupHint:
+      'Select which tag/group is selected by default when you first open the app to the "Search" tab.',
     allContactsOption: 'None / All Contacts',
     defaultCountryCodeLabel: 'Default Country Code',
     defaultCountryCodeHint: 'Pre-selected dialing prefix for new phone inputs and WhatsApp links.',
@@ -59,8 +61,7 @@ export default {
     customCountryCodePlaceholder: 'e.g., 886',
     themeTitle: 'Theme Color',
     baseColorLabel: 'Custom Base Color',
-    baseColorHint:
-      'Select one color that will be used as the theme color for the entire app.',
+    baseColorHint: 'Select one color that will be used as the theme color for the entire app.',
     colorModeLabel: 'Select Standard Colors (when no custom color is active)',
     darkMode: 'Dark',
     lightMode: 'Light',
@@ -104,8 +105,7 @@ export default {
       },
     },
     dangerZoneTitle: 'Delete All Local Data (Privacy Wipe)',
-    dangerZoneDescription:
-      'Permanently deletes all contacts and tags from this device.',
+    dangerZoneDescription: 'Permanently deletes all contacts and tags from this device.',
     wipeStepOneButton: 'Delete All Local Data',
     wipeConfirmTitle: 'Confirm Permanent Data Wipe',
     wipeConfirmPrompt:
@@ -212,7 +212,8 @@ export default {
     linkExistingPlaceholder: 'Search contacts by name, phone, or email...',
     linkedToLabel: 'Linked to {name}',
     unlinkButton: 'Unlink',
-    linkedManagedHint: 'Name, email, and phone numbers come from the linked contact. Update them in that contact.',
+    linkedManagedHint:
+      'Name, email, and phone numbers come from the linked contact. Update them in that contact.',
     linkNoMatches: 'No matching contacts.',
     linkNoContacts: 'No other contacts available to link.',
     clearButton: 'Clear',
@@ -391,31 +392,38 @@ export default {
       steps: {
         settings: {
           title: 'Start in Settings',
-          description: 'Set your language, theme, and defaults here. You can also reopen tutorials anytime.',
+          description:
+            'Set your language, theme, and defaults here. You can also reopen tutorials anytime.',
         },
         installCard: {
           title: 'Install for offline use',
-          description: 'Add this app to your Home Screen or desktop so your contacts stay available without a connection.',
+          description:
+            'Add this app to your Home Screen or desktop so your contacts stay available without a connection.',
         },
         bottomNav: {
           title: 'Navigate between pages',
-          description: 'Use this bottom bar to switch pages. The next steps will jump to those other pages to show where each feature lives.',
+          description:
+            'Use this bottom bar to switch pages. The next steps will jump to those other pages to show where each feature lives.',
         },
         tags: {
           title: 'Create tags first',
-          description: 'On the Tags page: tags help organize people into groups. Create them here before assigning them to contacts.',
+          description:
+            'On the Tags page: tags help organize people into groups. Create them here before assigning them to contacts.',
         },
         add: {
           title: 'Add a contact',
-          description: 'On the Add Contact page: save names, phones, GPS, notes, and emergency contacts for offline use.',
+          description:
+            'On the Add Contact page: save names, phones, GPS, notes, and emergency contacts for offline use.',
         },
         search: {
           title: 'Find and reach people',
-          description: 'On the Search page: search and filter your directory, then tap a card for details or quick Call/SMS/WhatsApp actions.',
+          description:
+            'On the Search page: search and filter your directory, then tap a card for details or quick Call/SMS/WhatsApp actions.',
         },
         backups: {
           title: 'Back up and restore',
-          description: 'On the Backups page: export JSON/CSV backups or import a .json file to safely merge contacts on this device.',
+          description:
+            'On the Backups page: export JSON/CSV backups or import a .json file to safely merge contacts on this device.',
         },
       },
     },
@@ -424,15 +432,18 @@ export default {
       steps: {
         displayName: {
           title: 'Start with a display name',
-          description: 'This is the only required field. Use a name you will recognize quickly in an emergency.',
+          description:
+            'This is the only required field. Use a name you will recognize quickly in an emergency.',
         },
         phones: {
           title: 'Add phone numbers',
-          description: 'Add one or more numbers. The first number is used for quick Call, SMS, and WhatsApp actions.',
+          description:
+            'Add one or more numbers. The first number is used for quick Call, SMS, and WhatsApp actions.',
         },
         tags: {
           title: 'Choose tags',
-          description: 'Pick from existing tags to group this contact. If none exist yet, create them in the Tags tab—your draft is saved automatically.',
+          description:
+            'Pick from existing tags to group this contact. If none exist yet, create them in the Tags tab—your draft is saved automatically.',
         },
         gps: {
           title: 'Add a location (optional)',
@@ -440,27 +451,33 @@ export default {
         },
         mapPicker: {
           title: 'Pick a spot on the map',
-          description: 'When online, tap Pick on Map to search a place and drop a pin. It is completely optional.',
+          description:
+            'When online, tap Pick on Map to search a place and drop a pin. It is completely optional.',
         },
         offlineGps: {
           title: 'Offline? Paste coordinates',
-          description: 'No connection needed: paste decimal "latitude, longitude" straight into the GPS field.',
+          description:
+            'No connection needed: paste decimal "latitude, longitude" straight into the GPS field.',
         },
         notes: {
           title: 'Medical and additional notes',
-          description: 'Record allergies, blood type, medications, or medical alerts in Medical Notes, plus any extra context in Additional Notes.',
+          description:
+            'Record allergies, blood type, medications, or medical alerts in Medical Notes, plus any extra context in Additional Notes.',
         },
         emergencyContacts: {
           title: 'Add emergency contacts',
-          description: 'Add a name, relationship, email, and one or more phone numbers—or search and link an already created contact so their details stay synced.',
+          description:
+            'Add a name, relationship, email, and one or more phone numbers—or search and link an already created contact so their details stay synced.',
         },
         save: {
           title: 'Save when ready',
-          description: 'Tap Save Contact to keep this record on this device. You can come back and edit it anytime.',
+          description:
+            'Tap Save Contact to keep this record on this device. You can come back and edit it anytime.',
         },
         goToTags: {
           title: 'Need tags first?',
-          description: 'Go to Tags to create one now. Don’t worry—your contact draft is saved and will be here when you return.',
+          description:
+            'Go to Tags to create one now. Don’t worry—your contact draft is saved and will be here when you return.',
         },
       },
     },
@@ -469,7 +486,8 @@ export default {
       steps: {
         search: {
           title: 'Search quickly',
-          description: 'Type a name, phone, email, address, note, or tag to find the right person fast.',
+          description:
+            'Type a name, phone, email, address, note, or tag to find the right person fast.',
         },
         filter: {
           title: 'Filter by tag',
@@ -477,7 +495,8 @@ export default {
         },
         openCard: {
           title: 'Open a contact card',
-          description: 'Tap a card to see full details. You can also use quick actions right from the card.',
+          description:
+            'Tap a card to see full details. You can also use quick actions right from the card.',
         },
         quickActions: {
           title: 'Reach out in one tap',
@@ -485,11 +504,13 @@ export default {
         },
         detailActions: {
           title: 'More actions in details',
-          description: 'From details you can edit, delete, or open GPS directions when coordinates are saved.',
+          description:
+            'From details you can edit, delete, or open GPS directions when coordinates are saved.',
         },
         emptyTip: {
           title: 'No contacts to search yet',
-          description: 'Add your first contact or import a .json backup to try search and quick actions. You can start those tours from Settings or the empty screen.',
+          description:
+            'Add your first contact or import a .json backup to try search and quick actions. You can start those tours from Settings or the empty screen.',
         },
       },
     },
@@ -498,15 +519,18 @@ export default {
       steps: {
         jsonCard: {
           title: 'JSON backup keeps everything',
-          description: 'Use JSON for full-fidelity backups you can restore later. It includes the contact details needed to merge safely.',
+          description:
+            'Use JSON for full-fidelity backups you can restore later. It includes the contact details needed to merge safely.',
         },
         jsonExport: {
           title: 'Choose what to export',
-          description: 'Pick All Contacts, a Tag/Group, or Specific Contacts, then download the .json backup file.',
+          description:
+            'Pick All Contacts, a Tag/Group, or Specific Contacts, then download the .json backup file.',
         },
         csvCard: {
           title: 'CSV is for spreadsheets',
-          description: 'CSV export is great for printing or sharing as a spreadsheet. It is export-only (no CSV import).',
+          description:
+            'CSV export is great for printing or sharing as a spreadsheet. It is export-only (no CSV import).',
         },
         csvColumns: {
           title: 'Pick CSV columns and scope',
@@ -514,7 +538,8 @@ export default {
         },
         importHint: {
           title: 'Need to restore or merge?',
-          description: 'Use JSON import below to review changes before saving. For a full walkthrough, launch “Import Contacts to Start”.',
+          description:
+            'Use JSON import below to review changes before saving. For a full walkthrough, launch “Import Contacts to Start”.',
         },
       },
     },
@@ -523,19 +548,23 @@ export default {
       steps: {
         chooseFile: {
           title: 'Choose a .json backup file',
-          description: 'Tap the import area to pick a backup file from this device. The tour continues automatically; nothing is saved until you confirm.',
+          description:
+            'Tap the import area to pick a backup file from this device. The tour continues automatically; nothing is saved until you confirm.',
         },
         summary: {
           title: 'Review the summary',
-          description: 'Check how many contacts are new, unchanged, or need review before you commit anything.',
+          description:
+            'Check how many contacts are new, unchanged, or need review before you commit anything.',
         },
         diff: {
           title: 'Resolve differences safely',
-          description: 'For changed contacts, compare Existing vs Incoming and choose Accept or Skip for each one. The tour moves on when the summary appears.',
+          description:
+            'For changed contacts, compare Existing vs Incoming and choose Accept or Skip for each one. The tour moves on when the summary appears.',
         },
         confirm: {
           title: 'Confirm and save',
-          description: 'When you’re happy with the choices, confirm to merge the import into your local directory.',
+          description:
+            'When you’re happy with the choices, confirm to merge the import into your local directory.',
         },
       },
     },
@@ -568,7 +597,8 @@ export default {
     },
     update: {
       title: 'Update Available',
-      message: 'A new version is ready. Restart the app to load the latest fixes and offline files.',
+      message:
+        'A new version is ready. Restart the app to load the latest fixes and offline files.',
       updateNow: 'Restart & Update',
       later: 'Later',
     },

@@ -204,10 +204,18 @@ function validateAndNormalizeImportedContact(rawContact, index) {
   ensureBoundedString(source.address, `Contact "${id}" address`, MAX_IMPORT_TEXT_LENGTH)
   ensureBoundedString(source.gpsCoordinates, `Contact "${id}" gpsCoordinates`, 120)
   ensureBoundedString(source.medicalNotes, `Contact "${id}" medicalNotes`, MAX_IMPORT_TEXT_LENGTH)
-  ensureBoundedString(source.additionalNotes, `Contact "${id}" additionalNotes`, MAX_IMPORT_TEXT_LENGTH)
+  ensureBoundedString(
+    source.additionalNotes,
+    `Contact "${id}" additionalNotes`,
+    MAX_IMPORT_TEXT_LENGTH,
+  )
   ensureBoundedString(source.updatedAt, `Contact "${id}" updatedAt`, 200)
 
-  const phones = ensureBoundedArray(source.phones, `Contact "${id}" phones`, MAX_IMPORT_PHONES_PER_CONTACT)
+  const phones = ensureBoundedArray(
+    source.phones,
+    `Contact "${id}" phones`,
+    MAX_IMPORT_PHONES_PER_CONTACT,
+  )
   for (let i = 0; i < phones.length; i += 1) {
     const phone = phones[i]
     if (!phone || typeof phone !== 'object' || Array.isArray(phone)) {
@@ -220,7 +228,11 @@ function validateAndNormalizeImportedContact(rawContact, index) {
     ensureBoundedString(p.number, `Contact "${id}" phone number`, 100)
   }
 
-  const emails = ensureBoundedArray(source.emails, `Contact "${id}" emails`, MAX_IMPORT_EMAILS_PER_CONTACT)
+  const emails = ensureBoundedArray(
+    source.emails,
+    `Contact "${id}" emails`,
+    MAX_IMPORT_EMAILS_PER_CONTACT,
+  )
   for (let i = 0; i < emails.length; i += 1) {
     const email = emails[i]
     if (!email || typeof email !== 'object' || Array.isArray(email)) {
@@ -291,7 +303,9 @@ export function parseAndValidateImportJson(rawText, options = {}) {
   }
 
   const maxBytes =
-    typeof options.maxBytes === 'number' && Number.isFinite(options.maxBytes) && options.maxBytes > 0
+    typeof options.maxBytes === 'number' &&
+    Number.isFinite(options.maxBytes) &&
+    options.maxBytes > 0
       ? options.maxBytes
       : MAX_IMPORT_FILE_BYTES
 
@@ -318,7 +332,9 @@ export function parseAndValidateImportJson(rawText, options = {}) {
       !Number.isInteger(parsed.schemaVersion) ||
       !SUPPORTED_SCHEMA_VERSIONS.has(parsed.schemaVersion)
     ) {
-      throw new Error(`Unsupported backup schemaVersion. Supported: ${[...SUPPORTED_SCHEMA_VERSIONS].join(', ')}.`)
+      throw new Error(
+        `Unsupported backup schemaVersion. Supported: ${[...SUPPORTED_SCHEMA_VERSIONS].join(', ')}.`,
+      )
     }
   }
 

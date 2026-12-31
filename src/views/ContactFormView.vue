@@ -109,7 +109,9 @@ function getContactMeta(contact) {
 }
 
 function matchesEmergencyLinkCandidate(contact, rawQuery) {
-  const query = String(rawQuery ?? '').trim().toLowerCase()
+  const query = String(rawQuery ?? '')
+    .trim()
+    .toLowerCase()
   if (!query) return true
   if (!contact || typeof contact !== 'object') return false
 
@@ -121,7 +123,8 @@ function matchesEmergencyLinkCandidate(contact, rawQuery) {
     for (const phone of contact.phones) {
       const number = String(phone?.number ?? '').toLowerCase()
       const formatted = formatPhoneDisplay(phone, defaultCountryCode.value).toLowerCase()
-      if ((number && number.includes(query)) || (formatted && formatted.includes(query))) return true
+      if ((number && number.includes(query)) || (formatted && formatted.includes(query)))
+        return true
     }
   }
   if (Array.isArray(contact.emails)) {
@@ -416,7 +419,8 @@ function linkEmergencyContact(ecIndex, sourceContactId) {
   ec.linkedContactId = source.id
   ec.name = snapshot.name
   ec.email = snapshot.email
-  ec.phones = snapshot.phones.length > 0 ? snapshot.phones : [createEmptyPhoneEntry(defaultCountryCode.value)]
+  ec.phones =
+    snapshot.phones.length > 0 ? snapshot.phones : [createEmptyPhoneEntry(defaultCountryCode.value)]
   clearEmergencyLinkQuery(ecIndex)
 }
 
@@ -465,7 +469,8 @@ function buildSavePayload(raw) {
   const cleanEmergencyContacts = (Array.isArray(raw.emergencyContacts) ? raw.emergencyContacts : [])
     .map((ec) => {
       const rawLinkedId = String(ec?.linkedContactId ?? '').trim()
-      const linkedId = rawLinkedId && !(isEditing.value && rawLinkedId === props.id) ? rawLinkedId : ''
+      const linkedId =
+        rawLinkedId && !(isEditing.value && rawLinkedId === props.id) ? rawLinkedId : ''
       const source = linkedId ? sourceContactsById.get(linkedId) : null
 
       if (linkedId && source) {
@@ -544,8 +549,7 @@ async function handleSubmit() {
     // Store methods surface storage failures via the global error banner.
     // Show a fallback here too so local validation/build errors are never silent.
     if (!uiStore.errorBanner) {
-      const detail =
-        err instanceof Error && err.message ? err.message : t('common.errorGeneric')
+      const detail = err instanceof Error && err.message ? err.message : t('common.errorGeneric')
       uiStore.showError(detail)
     }
   } finally {
@@ -633,7 +637,8 @@ onMounted(() => {
             {{ t('contactForm.displayNameLabel') }}
           </label>
           <input
-            id="contact-display-name" data-tour="form-display-name"
+            id="contact-display-name"
+            data-tour="form-display-name"
             ref="displayNameInputRef"
             v-model="form.displayName"
             type="text"
@@ -782,7 +787,9 @@ onMounted(() => {
                   type="button"
                   class="btn btn-secondary btn-sm btn-icon"
                   :disabled="index === 0"
-                  :aria-label="t('contactForm.moveUpAria', { item: t('contactForm.emailAddressLabel') })"
+                  :aria-label="
+                    t('contactForm.moveUpAria', { item: t('contactForm.emailAddressLabel') })
+                  "
                   :title="t('contactForm.moveUp')"
                   @click="moveEmail(index, -1)"
                 >
@@ -793,7 +800,9 @@ onMounted(() => {
                   type="button"
                   class="btn btn-secondary btn-sm btn-icon"
                   :disabled="index === form.emails.length - 1"
-                  :aria-label="t('contactForm.moveDownAria', { item: t('contactForm.emailAddressLabel') })"
+                  :aria-label="
+                    t('contactForm.moveDownAria', { item: t('contactForm.emailAddressLabel') })
+                  "
                   :title="t('contactForm.moveDown')"
                   @click="moveEmail(index, 1)"
                 >
@@ -894,7 +903,11 @@ onMounted(() => {
             </span>
           </div>
           <p class="field-hint">{{ t('contactForm.gpsHint') }}</p>
-          <p v-if="hasRawGpsText && parsedGps" class="badge badge--success" style="width: fit-content">
+          <p
+            v-if="hasRawGpsText && parsedGps"
+            class="badge badge--success"
+            style="width: fit-content"
+          >
             {{ t('contactForm.gpsValidBadge', { lat: parsedGps.lat, lng: parsedGps.lng }) }}
           </p>
           <p v-else-if="hasRawGpsText && !parsedGps" class="field-hint">
@@ -935,7 +948,11 @@ onMounted(() => {
       </section>
 
       <!-- 7. Emergency Contacts Repeater -->
-      <section class="form-section" aria-labelledby="form-emergency-title" data-tour="form-emergency">
+      <section
+        class="form-section"
+        aria-labelledby="form-emergency-title"
+        data-tour="form-emergency"
+      >
         <div class="form-section__header">
           <h2 id="form-emergency-title" class="form-section__title">
             {{ t('contactForm.emergencyTitle') }}
@@ -943,11 +960,7 @@ onMounted(() => {
         </div>
 
         <div class="repeater-list">
-          <div
-            v-for="(ec, ecIndex) in form.emergencyContacts"
-            :key="ec.id"
-            class="repeater-item"
-          >
+          <div v-for="(ec, ecIndex) in form.emergencyContacts" :key="ec.id" class="repeater-item">
             <div class="emergency-item-header">
               <strong>{{ t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) }}</strong>
               <div class="repeater-item__actions">
@@ -956,7 +969,11 @@ onMounted(() => {
                   type="button"
                   class="btn btn-secondary btn-sm btn-icon"
                   :disabled="ecIndex === 0"
-                  :aria-label="t('contactForm.moveUpAria', { item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) })"
+                  :aria-label="
+                    t('contactForm.moveUpAria', {
+                      item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }),
+                    })
+                  "
                   :title="t('contactForm.moveUp')"
                   @click="moveEmergencyContact(ecIndex, -1)"
                 >
@@ -967,7 +984,11 @@ onMounted(() => {
                   type="button"
                   class="btn btn-secondary btn-sm btn-icon"
                   :disabled="ecIndex === form.emergencyContacts.length - 1"
-                  :aria-label="t('contactForm.moveDownAria', { item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }) })"
+                  :aria-label="
+                    t('contactForm.moveDownAria', {
+                      item: t('contactForm.emergencyCardTitle', { index: ecIndex + 1 }),
+                    })
+                  "
                   :title="t('contactForm.moveDown')"
                   @click="moveEmergencyContact(ecIndex, 1)"
                 >
@@ -996,7 +1017,12 @@ onMounted(() => {
                 @input="setEmergencyLinkQuery(ecIndex, $event.target.value)"
               />
 
-              <div v-if="getEmergencyLinkQuery(ecIndex).trim()" class="link-results" role="listbox">
+              <div
+                v-if="getEmergencyLinkQuery(ecIndex).trim()"
+                class="link-results"
+                role="group"
+                :aria-label="t('contactForm.linkExistingLabel')"
+              >
                 <button
                   v-for="candidate in getEmergencyLinkMatches(ecIndex)"
                   :key="candidate.id"
@@ -1021,7 +1047,11 @@ onMounted(() => {
                 <span class="badge tag-pill--accent">
                   {{ t('contactForm.linkedToLabel', { name: getLinkedSourceLabel(ec) }) }}
                 </span>
-                <button type="button" class="btn btn-ghost btn-sm" @click="unlinkEmergencyContact(ecIndex)">
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  @click="unlinkEmergencyContact(ecIndex)"
+                >
                   {{ t('contactForm.unlinkButton') }}
                 </button>
               </div>
@@ -1088,7 +1118,11 @@ onMounted(() => {
                     class="linked-phone-row"
                   >
                     <span class="linked-phone-row__number">
-                      {{ formatPhoneDisplay(ecPhone, defaultCountryCode) || ecPhone.number || t('diffReview.emptyValue') }}
+                      {{
+                        formatPhoneDisplay(ecPhone, defaultCountryCode) ||
+                        ecPhone.number ||
+                        t('diffReview.emptyValue')
+                      }}
                     </span>
                     <span v-if="ecPhone.label" class="detail-row__label">{{ ecPhone.label }}</span>
                   </div>
@@ -1126,7 +1160,11 @@ onMounted(() => {
           </div>
         </div>
 
-        <button type="button" class="btn btn-secondary btn-sm repeater-add-btn" @click="addEmergencyContact">
+        <button
+          type="button"
+          class="btn btn-secondary btn-sm repeater-add-btn"
+          @click="addEmergencyContact"
+        >
           + {{ t('contactForm.addAnotherEmergencyButton') }}
         </button>
       </section>
@@ -1141,7 +1179,12 @@ onMounted(() => {
         >
           {{ isEditing ? t('contactForm.cancelButton') : t('contactForm.clearButton') }}
         </button>
-        <button type="submit" class="btn btn-primary" :disabled="isSubmitting" data-tour="form-save">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          :disabled="isSubmitting"
+          data-tour="form-save"
+        >
           {{ isSubmitting ? t('contactForm.savingButton') : t('contactForm.saveButton') }}
         </button>
       </div>
@@ -1218,4 +1261,3 @@ onMounted(() => {
   display: block;
 }
 </style>
-

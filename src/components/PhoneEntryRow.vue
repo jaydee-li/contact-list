@@ -117,7 +117,10 @@ function commitCustomCode() {
 <template>
   <div
     class="phone-input-row"
-    :class="{ 'phone-input-row--custom-cc': isCustomSelected, 'phone-input-row--reorderable': showMoveControls }"
+    :class="{
+      'phone-input-row--custom-cc': isCustomSelected,
+      'phone-input-row--reorderable': showMoveControls,
+    }"
   >
     <div class="field-group">
       <label :for="`phone-cc-${entryId}`" class="field-label">

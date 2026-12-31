@@ -243,7 +243,12 @@ onMounted(() => {
     </header>
 
     <!-- Create New Tag Form -->
-    <form class="tag-create-form" novalidate data-tour="tags-create" @submit.prevent="handleCreateTag">
+    <form
+      class="tag-create-form"
+      novalidate
+      data-tour="tags-create"
+      @submit.prevent="handleCreateTag"
+    >
       <div class="field-group">
         <label for="new-tag-input" class="sr-only">{{ t('tags.createLabel') }}</label>
         <input
@@ -424,4 +429,3 @@ onMounted(() => {
     </div>
   </section>
 </template>
-

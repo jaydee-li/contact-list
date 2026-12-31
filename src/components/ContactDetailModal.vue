@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useDialogFocus } from '../composables/useDialogFocus.js'
 import { useI18n } from '../composables/useI18n.js'
 import { useContactsStore } from '../stores/useContactsStore.js'
 import { formatLegalName, formatTagLabel, normalizeTagKey } from '../utils/contactSearch.js'
@@ -29,6 +30,7 @@ const contactsStore = useContactsStore()
 
 const showDeleteConfirm = ref(false)
 const isDeleting = ref(false)
+const dialogRef = ref(null)
 
 const legalName = computed(() => formatLegalName(props.contact))
 
@@ -114,7 +116,10 @@ const contactsById = computed(() => buildContactsById(contactsStore.contacts))
 
 const emergencyContacts = computed(() => {
   if (!Array.isArray(props.contact?.emergencyContacts)) return []
-  const resolvedEntries = resolveEmergencyContacts(props.contact.emergencyContacts, contactsById.value)
+  const resolvedEntries = resolveEmergencyContacts(
+    props.contact.emergencyContacts,
+    contactsById.value,
+  )
 
   return resolvedEntries
     .map((ec, index) => {
@@ -140,13 +145,13 @@ const emergencyContacts = computed(() => {
 const hasAnyExtraDetails = computed(() =>
   Boolean(
     dateOfBirthDisplay.value ||
-      validPhones.value.length > 0 ||
-      validEmails.value.length > 0 ||
-      trimmedAddress.value ||
-      gpsHref.value ||
-      medicalNotes.value ||
-      additionalNotes.value ||
-      emergencyContacts.value.length > 0,
+    validPhones.value.length > 0 ||
+    validEmails.value.length > 0 ||
+    trimmedAddress.value ||
+    gpsHref.value ||
+    medicalNotes.value ||
+    additionalNotes.value ||
+    emergencyContacts.value.length > 0,
   ),
 )
 
@@ -186,16 +191,6 @@ async function confirmDelete() {
   }
 }
 
-/**
- * Closes the modal on Escape key press.
- * @param {KeyboardEvent} event
- */
-function handleKeydown(event) {
-  if (event.key === 'Escape' && props.contact) {
-    handleClose()
-  }
-}
-
 watch(
   () => props.contact?.id,
   () => {
@@ -203,16 +198,10 @@ watch(
   },
 )
 
-onMounted(() => {
-  if (typeof window !== 'undefined') {
-    window.addEventListener('keydown', handleKeydown)
-  }
-})
-
-onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('keydown', handleKeydown)
-  }
+useDialogFocus({
+  isOpen: () => Boolean(props.contact),
+  dialogRef,
+  onClose: handleClose,
 })
 </script>
 
@@ -225,7 +214,7 @@ onBeforeUnmount(() => {
     aria-labelledby="detail-modal-title"
     @click.self="handleClose"
   >
-    <div class="modal-dialog">
+    <div ref="dialogRef" class="modal-dialog">
       <!-- 1. Header & Tags -->
       <header class="modal-header">
         <div class="detail-header__titles">
@@ -282,7 +271,11 @@ onBeforeUnmount(() => {
             {{ t('contactDetail.directContactTitle') }}
           </h3>
 
-          <div v-for="phoneItem in validPhones" :key="phoneItem.entry.id || phoneItem.display" class="detail-row">
+          <div
+            v-for="phoneItem in validPhones"
+            :key="phoneItem.entry.id || phoneItem.display"
+            class="detail-row"
+          >
             <div>
               <div class="detail-row__value">{{ phoneItem.display }}</div>
               <div v-if="phoneItem.label" class="detail-row__label">{{ phoneItem.label }}</div>
@@ -290,6 +283,7 @@ onBeforeUnmount(() => {
             <PhoneActionButtons
               :phone="phoneItem.entry"
               :default-country-code="defaultCountryCode"
+              :context-label="`${contact.displayName} · ${phoneItem.display}`"
               compact
             />
           </div>
@@ -335,7 +329,11 @@ onBeforeUnmount(() => {
           aria-labelledby="detail-notes-title"
         >
           <h3 id="detail-notes-title" class="detail-section__title">
-            {{ medicalNotes ? t('contactDetail.medicalNotesTitle') : t('contactDetail.additionalNotesTitle') }}
+            {{
+              medicalNotes
+                ? t('contactDetail.medicalNotesTitle')
+                : t('contactDetail.additionalNotesTitle')
+            }}
           </h3>
 
           <div v-if="medicalNotes" class="medical-alert-card">
@@ -391,6 +389,7 @@ onBeforeUnmount(() => {
               <PhoneActionButtons
                 :phone="ecPhone.entry"
                 :default-country-code="defaultCountryCode"
+                :context-label="`${ec.name} · ${ecPhone.display}`"
                 compact
               />
             </div>
@@ -398,8 +397,13 @@ onBeforeUnmount(() => {
         </section>
 
         <!-- Delete Confirmation Box -->
-        <div v-if="showDeleteConfirm" class="confirm-box" role="alertdialog" aria-live="polite">
-          <p class="field-label">
+        <div
+          v-if="showDeleteConfirm"
+          class="confirm-box"
+          role="group"
+          aria-labelledby="contact-detail-delete-prompt"
+        >
+          <p id="contact-detail-delete-prompt" class="field-label">
             {{ t('contactDetail.deleteConfirmPrompt', { name: contact.displayName }) }}
           </p>
           <div class="row-wrap">
@@ -439,4 +443,3 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
-
