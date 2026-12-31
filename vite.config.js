@@ -50,7 +50,6 @@ export default defineConfig(({ mode }) => {
               workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2,json,txt}'],
                 navigateFallback: '/index.html',
-                cleanupOutdatedCaches: true,
                 // Intentionally no runtimeCaching for OSM tiles / Nominatim (online-only, not cached).
               },
               devOptions: {

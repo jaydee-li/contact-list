@@ -289,6 +289,52 @@ describe('csvExportService', () => {
     expect(DEFAULT_CSV_FIELD_KEYS).toContain('lastUpdated')
   })
 
+  it('neutralizes spreadsheet formula-leading values in exported cells', () => {
+    const contact = {
+      ...sampleContact,
+      displayName: '=HYPERLINK("http://evil.test")',
+      address: '+SUM(A1:A2)',
+      medicalNotes: '-1+1',
+      additionalNotes: '@cmd',
+    }
+    const headerLabelByKey = {
+      displayName: 'Display Name',
+      address: 'Address',
+      medicalNotes: 'Medical Notes',
+      additionalNotes: 'Additional Notes',
+    }
+    const csv = buildContactsCsv({
+      contacts: [contact],
+      selectedFieldKeys: ['displayName', 'address', 'medicalNotes', 'additionalNotes'],
+      headerLabelByKey,
+      locale: 'en',
+    })
+    const lines = csv.replace('\uFEFF', '').split('\r\n')
+    expect(lines[1]).toBe("\"'=HYPERLINK(\"\"http://evil.test\"\")\"," + "'+SUM(A1:A2),'-1+1,'@cmd")
+  })
+
+  it('does not mutate legitimate phone numbers, GPS coordinates, or negative numbers', () => {
+    const contact = {
+      ...sampleContact,
+      phones: [{ id: 'p-unlabeled', label: '', countryCode: '670', number: '7723 4567' }],
+      gpsCoordinates: '-8.556856, 125.560314',
+      additionalNotes: '-12.5',
+    }
+    const headerLabelByKey = {
+      phones: 'Phone Numbers',
+      gpsCoordinates: 'GPS Coordinates',
+      additionalNotes: 'Additional Notes',
+    }
+    const csv = buildContactsCsv({
+      contacts: [contact],
+      selectedFieldKeys: ['phones', 'gpsCoordinates', 'additionalNotes'],
+      headerLabelByKey,
+      locale: 'en',
+    })
+    const lines = csv.replace('\uFEFF', '').split('\r\n')
+    expect(lines[1]).toBe('+670 7723 4567,"-8.556856, 125.560314",-12.5')
+  })
+
   it('downloads CSV content as a UTF-8 BOM blob with the provided filename', () => {
     const createObjectURL = vi.fn(() => 'blob:csv-test')
     const revokeObjectURL = vi.fn()

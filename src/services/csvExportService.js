@@ -72,12 +72,56 @@ export function formatUuidTimestampHuman(uuid, locale = 'en') {
 }
 
 /**
- * Escapes a single CSV cell using RFC 4180 rules.
+ * Checks whether a cell value should be neutralized against spreadsheet formulas.
+ * Leaves benign values used by this app (unlabeled `+` phone numbers, decimal GPS
+ * coordinates, plain negative numbers) untouched to keep exported fields as-is.
+ * @param {string} text
+ * @returns {boolean}
+ */
+function needsFormulaNeutralization(text) {
+  // Leading tab/CR/LF control characters are common CSV injection vectors.
+  if (/^[\t\r\n]/.test(text)) {
+    return true
+  }
+
+  const trimmed = text.trimStart()
+  const firstChar = trimmed.charAt(0)
+  if (firstChar === '=' || firstChar === '@') {
+    return true
+  }
+  if (firstChar !== '+' && firstChar !== '-') {
+    return false
+  }
+
+  // Unlabeled phone numbers formatted with a leading '+' (e.g. "+670 7723 4567").
+  if (/^\+\s*[\d\s().-]+$/.test(trimmed)) {
+    return false
+  }
+  // Decimal GPS coordinate pairs (e.g. "-8.556856, 125.560314").
+  if (/^-\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(trimmed)) {
+    return false
+  }
+  // Plain negative numbers (e.g. "-12.5").
+  if (/^-\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(trimmed)) {
+    return false
+  }
+
+  return true
+}
+
+/**
+ * Escapes a single CSV cell using RFC 4180 rules and neutralizes spreadsheet
+ * formula/control characters to reduce CSV formula-injection risk.
  * @param {unknown} value
  * @returns {string}
  */
 function escapeCsvCell(value) {
-  const text = String(value ?? '')
+  let text = String(value ?? '')
+
+  if (needsFormulaNeutralization(text)) {
+    text = `'${text}`
+  }
+
   if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`
   }

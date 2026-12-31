@@ -5,7 +5,7 @@ import PwaUpdateModal from '../components/PwaUpdateModal.vue'
 describe('PwaUpdateModal', () => {
   it('renders as a bottom toast matching the install toast and emits update/close', async () => {
     const wrapper = mount(PwaUpdateModal, {
-      props: { show: true, offlineReady: false },
+      props: { show: true },
     })
 
     expect(wrapper.find('.pwa-install-banner').exists()).toBe(true)

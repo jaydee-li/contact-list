@@ -280,6 +280,28 @@ describe('jsonTransferService', () => {
     })
   })
 
+  it('rejects unsupported future schema versions', () => {
+    const json = JSON.stringify({ schemaVersion: 2, contacts: [] })
+    expect(() => parseAndValidateImportJson(json)).toThrow(/Unsupported backup schemaVersion/i)
+  })
+
+  it('rejects oversized import payloads', () => {
+    const json = JSON.stringify({
+      schemaVersion: 1,
+      contacts: [sampleContacts[0]],
+    })
+    expect(() => parseAndValidateImportJson(json, { maxBytes: 20 })).toThrow(/too large/i)
+  })
+
+  it('rejects imports with too many contacts', () => {
+    const contacts = Array.from({ length: 5001 }, (_, i) => ({
+      id: `018f0000-0000-7000-8000-${String(i).padStart(12, '0')}`,
+      displayName: `Contact ${i}`,
+    }))
+    const json = JSON.stringify({ schemaVersion: 1, contacts })
+    expect(() => parseAndValidateImportJson(json)).toThrow(/too many contacts/i)
+  })
+
   it('falls back to snapshot values in diffs when a linked source is missing', () => {
     const existing = [
       {

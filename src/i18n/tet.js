@@ -571,7 +571,6 @@ export default {
     update: {
       title: 'Atualizasaun Foun',
       message: 'Versaun foun prontu ona. Reinisia aplikasaun atu loke versaun foun no file offline foun.',
-      offlineReady: 'Aplikasaun prontu atu uza offline.',
       updateNow: 'Reinisia & Atualiza',
       later: 'Depois',
     },

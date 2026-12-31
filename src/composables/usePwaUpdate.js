@@ -10,7 +10,7 @@ import { useRegisterSW } from 'virtual:pwa-register/vue'
  * `immediate: true` registers the SW when supported (production build/preview).
  */
 export function usePwaUpdate() {
-  const { offlineReady, needRefresh, updateServiceWorker } = useRegisterSW({
+  const { needRefresh, updateServiceWorker } = useRegisterSW({
     immediate: true,
     onRegisterError(error) {
       // Non-fatal: app remains usable online/offline based on existing cache state.
@@ -19,7 +19,6 @@ export function usePwaUpdate() {
   })
 
   function closeUpdatePrompt() {
-    offlineReady.value = false
     needRefresh.value = false
   }
 
@@ -28,7 +27,6 @@ export function usePwaUpdate() {
   }
 
   return {
-    offlineReady,
     needRefresh,
     updateServiceWorker,
     applyUpdate,

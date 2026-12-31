@@ -4,6 +4,7 @@ import ImportDiffReview from '../components/ImportDiffReview.vue'
 import { useI18n } from '../composables/useI18n.js'
 import { normalizeContactRecord } from '../services/contactStorage.js'
 import {
+  MAX_IMPORT_FILE_BYTES,
   analyzeImportBundle,
   buildExportBundle,
   computeNewTagsToSync,
@@ -330,9 +331,26 @@ async function processImportFile(file) {
   importSuccessMessage.value = ''
 
   try {
+    const fileName = typeof file.name === 'string' ? file.name.toLowerCase() : ''
+    const fileType = typeof file.type === 'string' ? file.type.toLowerCase() : ''
+    const isJsonFile =
+      fileName.endsWith('.json') ||
+      fileType === 'application/json' ||
+      fileType === 'text/json' ||
+      fileType.endsWith('+json')
+
+    if (!isJsonFile) {
+      throw new Error('Please select a .json backup file.')
+    }
+
+    if (typeof file.size === 'number' && Number.isFinite(file.size) && file.size > MAX_IMPORT_FILE_BYTES) {
+      const maxMb = Math.floor(MAX_IMPORT_FILE_BYTES / (1024 * 1024))
+      throw new Error(`Import file is too large (max ${maxMb} MB).`)
+    }
+
     await ensureStoresLoaded()
     const rawText = await readFileAsText(file)
-    const bundle = parseAndValidateImportJson(rawText)
+    const bundle = parseAndValidateImportJson(rawText, { maxBytes: MAX_IMPORT_FILE_BYTES })
     const analysis = analyzeImportBundle(bundle, contactsStore.contacts)
 
     importFileName.value = file.name

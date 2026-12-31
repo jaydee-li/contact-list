@@ -15,6 +15,19 @@ import { buildContactsById, resolveEmergencyContact } from '../utils/emergencyCo
 /** @typedef {import('../types/models.js').JsonExportBundle} JsonExportBundle */
 /** @typedef {'all' | 'tags' | 'contacts'} ExportScope */
 
+/** Defensive import limits (local DoS / malformed payload hardening). */
+export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024 // 5 MB
+export const MAX_IMPORT_CONTACTS = 5000
+export const MAX_IMPORT_TAGS = 2000
+export const MAX_IMPORT_TEXT_LENGTH = 10000
+const MAX_IMPORT_PHONES_PER_CONTACT = 50
+const MAX_IMPORT_EMAILS_PER_CONTACT = 50
+const MAX_IMPORT_EMERGENCY_CONTACTS = 50
+const MAX_IMPORT_PHONES_PER_EMERGENCY = 20
+const MAX_IMPORT_TAGS_PER_CONTACT = 100
+
+const SUPPORTED_SCHEMA_VERSIONS = new Set([CONTACT_SCHEMA_VERSION])
+
 /**
  * @typedef {Object} ContactFieldDiff
  * @property {'displayName' | 'firstName' | 'middleName' | 'lastName' | 'dateOfBirth' | 'phones' | 'emails' | 'address' | 'gpsCoordinates' | 'medicalNotes' | 'additionalNotes' | 'tags' | 'emergencyContacts'} fieldKey
@@ -130,14 +143,162 @@ export function downloadJsonBundle(bundle, filename = formatExportFilename()) {
 }
 
 /**
+ * @param {unknown} value
+ * @param {string} fieldLabel
+ * @param {number} [maxLength=MAX_IMPORT_TEXT_LENGTH]
+ * @returns {string}
+ */
+function ensureBoundedString(value, fieldLabel, maxLength = MAX_IMPORT_TEXT_LENGTH) {
+  const text = typeof value === 'string' ? value : String(value ?? '')
+  if (text.length > maxLength) {
+    throw new Error(`${fieldLabel} is too long (max ${maxLength} characters).`)
+  }
+  return text
+}
+
+/**
+ * @param {unknown} rawList
+ * @param {string} fieldLabel
+ * @param {number} maxItems
+ * @returns {unknown[]}
+ */
+function ensureBoundedArray(rawList, fieldLabel, maxItems) {
+  if (rawList == null) return []
+  if (!Array.isArray(rawList)) {
+    throw new Error(`${fieldLabel} must be an array.`)
+  }
+  if (rawList.length > maxItems) {
+    throw new Error(`${fieldLabel} has too many entries (max ${maxItems}).`)
+  }
+  return rawList
+}
+
+/**
+ * Validates and sanitizes a raw contact before normalization.
+ * @param {unknown} rawContact
+ * @param {number} index
+ * @returns {Contact}
+ */
+function validateAndNormalizeImportedContact(rawContact, index) {
+  if (!rawContact || typeof rawContact !== 'object' || Array.isArray(rawContact)) {
+    throw new Error(`Invalid contact entry at index ${index}.`)
+  }
+
+  const source = /** @type {Record<string, unknown>} */ (rawContact)
+  const id = typeof source.id === 'string' ? source.id.trim() : ''
+  const displayName = typeof source.displayName === 'string' ? source.displayName.trim() : ''
+
+  if (!id) {
+    throw new Error(`Contact at index ${index} is missing a valid "id".`)
+  }
+  if (!displayName) {
+    throw new Error(`Contact "${id}" is missing a required "displayName".`)
+  }
+
+  ensureBoundedString(source.id, `Contact "${id}" id`, 200)
+  ensureBoundedString(source.displayName, `Contact "${id}" displayName`, 300)
+  ensureBoundedString(source.firstName, `Contact "${id}" firstName`, 300)
+  ensureBoundedString(source.middleName, `Contact "${id}" middleName`, 300)
+  ensureBoundedString(source.lastName, `Contact "${id}" lastName`, 300)
+  ensureBoundedString(source.dateOfBirth, `Contact "${id}" dateOfBirth`, 40)
+  ensureBoundedString(source.address, `Contact "${id}" address`, MAX_IMPORT_TEXT_LENGTH)
+  ensureBoundedString(source.gpsCoordinates, `Contact "${id}" gpsCoordinates`, 120)
+  ensureBoundedString(source.medicalNotes, `Contact "${id}" medicalNotes`, MAX_IMPORT_TEXT_LENGTH)
+  ensureBoundedString(source.additionalNotes, `Contact "${id}" additionalNotes`, MAX_IMPORT_TEXT_LENGTH)
+  ensureBoundedString(source.updatedAt, `Contact "${id}" updatedAt`, 200)
+
+  const phones = ensureBoundedArray(source.phones, `Contact "${id}" phones`, MAX_IMPORT_PHONES_PER_CONTACT)
+  for (let i = 0; i < phones.length; i += 1) {
+    const phone = phones[i]
+    if (!phone || typeof phone !== 'object' || Array.isArray(phone)) {
+      throw new Error(`Contact "${id}" has an invalid phone entry at index ${i}.`)
+    }
+    const p = /** @type {Record<string, unknown>} */ (phone)
+    ensureBoundedString(p.id, `Contact "${id}" phone id`, 200)
+    ensureBoundedString(p.label, `Contact "${id}" phone label`, 200)
+    ensureBoundedString(p.countryCode, `Contact "${id}" phone countryCode`, 20)
+    ensureBoundedString(p.number, `Contact "${id}" phone number`, 100)
+  }
+
+  const emails = ensureBoundedArray(source.emails, `Contact "${id}" emails`, MAX_IMPORT_EMAILS_PER_CONTACT)
+  for (let i = 0; i < emails.length; i += 1) {
+    const email = emails[i]
+    if (!email || typeof email !== 'object' || Array.isArray(email)) {
+      throw new Error(`Contact "${id}" has an invalid email entry at index ${i}.`)
+    }
+    const e = /** @type {Record<string, unknown>} */ (email)
+    ensureBoundedString(e.id, `Contact "${id}" email id`, 200)
+    ensureBoundedString(e.label, `Contact "${id}" email label`, 200)
+    ensureBoundedString(e.address, `Contact "${id}" email address`, 320)
+  }
+
+  const tags = ensureBoundedArray(source.tags, `Contact "${id}" tags`, MAX_IMPORT_TAGS_PER_CONTACT)
+  for (let i = 0; i < tags.length; i += 1) {
+    ensureBoundedString(tags[i], `Contact "${id}" tag`, 200)
+  }
+
+  const emergencyContacts = ensureBoundedArray(
+    source.emergencyContacts,
+    `Contact "${id}" emergency contacts`,
+    MAX_IMPORT_EMERGENCY_CONTACTS,
+  )
+  for (let i = 0; i < emergencyContacts.length; i += 1) {
+    const ec = emergencyContacts[i]
+    if (!ec || typeof ec !== 'object' || Array.isArray(ec)) {
+      throw new Error(`Contact "${id}" has an invalid emergency contact at index ${i}.`)
+    }
+    const e = /** @type {Record<string, unknown>} */ (ec)
+    ensureBoundedString(e.id, `Contact "${id}" emergency contact id`, 200)
+    ensureBoundedString(e.linkedContactId, `Contact "${id}" emergency linkedContactId`, 200)
+    ensureBoundedString(e.name, `Contact "${id}" emergency contact name`, 300)
+    ensureBoundedString(e.relationship, `Contact "${id}" emergency relationship`, 200)
+    ensureBoundedString(e.email, `Contact "${id}" emergency email`, 320)
+    const ecPhones = ensureBoundedArray(
+      e.phones,
+      `Contact "${id}" emergency contact phones`,
+      MAX_IMPORT_PHONES_PER_EMERGENCY,
+    )
+    for (let j = 0; j < ecPhones.length; j += 1) {
+      const phone = ecPhones[j]
+      if (!phone || typeof phone !== 'object' || Array.isArray(phone)) {
+        throw new Error(`Contact "${id}" has an invalid emergency phone at index ${i}.${j}.`)
+      }
+      const p = /** @type {Record<string, unknown>} */ (phone)
+      ensureBoundedString(p.id, `Contact "${id}" emergency phone id`, 200)
+      ensureBoundedString(p.label, `Contact "${id}" emergency phone label`, 200)
+      ensureBoundedString(p.countryCode, `Contact "${id}" emergency phone countryCode`, 20)
+      ensureBoundedString(p.number, `Contact "${id}" emergency phone number`, 100)
+    }
+  }
+
+  return normalizeContactRecord({
+    ...source,
+    id,
+    displayName,
+  })
+}
+
+/**
  * Parses and validates an imported `.json` text payload into a normalized `JsonExportBundle`.
  * Throws descriptive errors when JSON syntax or required contact fields are invalid.
  * @param {string} rawText
+ * @param {{ maxBytes?: number }} [options]
  * @returns {JsonExportBundle}
  */
-export function parseAndValidateImportJson(rawText) {
+export function parseAndValidateImportJson(rawText, options = {}) {
   if (typeof rawText !== 'string' || !rawText.trim()) {
     throw new Error('The selected file is empty.')
+  }
+
+  const maxBytes =
+    typeof options.maxBytes === 'number' && Number.isFinite(options.maxBytes) && options.maxBytes > 0
+      ? options.maxBytes
+      : MAX_IMPORT_FILE_BYTES
+
+  // Use UTF-8 byte length for a more accurate size guard than string length.
+  const byteLength = new TextEncoder().encode(rawText).length
+  if (byteLength > maxBytes) {
+    throw new Error(`Import file is too large (max ${Math.floor(maxBytes / (1024 * 1024))} MB).`)
   }
 
   let parsed
@@ -151,17 +312,32 @@ export function parseAndValidateImportJson(rawText) {
     throw new Error('Invalid backup format. Expected a JSON object.')
   }
 
-  if (
-    parsed.schemaVersion !== undefined &&
-    (typeof parsed.schemaVersion !== 'number' ||
+  if (parsed.schemaVersion !== undefined) {
+    if (
+      typeof parsed.schemaVersion !== 'number' ||
       !Number.isInteger(parsed.schemaVersion) ||
-      parsed.schemaVersion < 1)
-  ) {
-    throw new Error('Unsupported backup schemaVersion.')
+      !SUPPORTED_SCHEMA_VERSIONS.has(parsed.schemaVersion)
+    ) {
+      throw new Error(`Unsupported backup schemaVersion. Supported: ${[...SUPPORTED_SCHEMA_VERSIONS].join(', ')}.`)
+    }
   }
 
   if (!Array.isArray(parsed.contacts)) {
     throw new Error('Invalid backup format. Missing "contacts" array.')
+  }
+  if (parsed.contacts.length > MAX_IMPORT_CONTACTS) {
+    throw new Error(`Import file has too many contacts (max ${MAX_IMPORT_CONTACTS}).`)
+  }
+
+  if (parsed.tags !== undefined && !Array.isArray(parsed.tags)) {
+    throw new Error('Invalid backup format. "tags" must be an array when provided.')
+  }
+  const rawTags = Array.isArray(parsed.tags) ? parsed.tags : []
+  if (rawTags.length > MAX_IMPORT_TAGS) {
+    throw new Error(`Import file has too many tags (max ${MAX_IMPORT_TAGS}).`)
+  }
+  for (let i = 0; i < rawTags.length; i += 1) {
+    ensureBoundedString(rawTags[i], `Tag at index ${i}`, 200)
   }
 
   /** @type {Contact[]} */
@@ -169,35 +345,14 @@ export function parseAndValidateImportJson(rawText) {
   const seenIds = new Set()
 
   for (let i = 0; i < parsed.contacts.length; i += 1) {
-    const rawContact = parsed.contacts[i]
-    if (!rawContact || typeof rawContact !== 'object') {
-      throw new Error(`Invalid contact entry at index ${i}.`)
+    const normalized = validateAndNormalizeImportedContact(parsed.contacts[i], i)
+    if (seenIds.has(normalized.id)) {
+      throw new Error(`Duplicate contact id "${normalized.id}" found in import file.`)
     }
-
-    const id = typeof rawContact.id === 'string' ? rawContact.id.trim() : ''
-    const displayName =
-      typeof rawContact.displayName === 'string' ? rawContact.displayName.trim() : ''
-
-    if (!id) {
-      throw new Error(`Contact at index ${i} is missing a valid "id".`)
-    }
-    if (!displayName) {
-      throw new Error(`Contact "${id}" is missing a required "displayName".`)
-    }
-    if (seenIds.has(id)) {
-      throw new Error(`Duplicate contact id "${id}" found in import file.`)
-    }
-    seenIds.add(id)
-
-    const normalized = normalizeContactRecord({
-      ...rawContact,
-      id,
-      displayName,
-    })
+    seenIds.add(normalized.id)
     validatedContacts.push(normalized)
   }
 
-  const rawTags = Array.isArray(parsed.tags) ? parsed.tags : []
   const bundleTags = normalizeTagsCollection([
     ...rawTags,
     ...validatedContacts.flatMap((c) => c.tags),
@@ -205,7 +360,10 @@ export function parseAndValidateImportJson(rawText) {
 
   return {
     schemaVersion: parsed.schemaVersion ?? CONTACT_SCHEMA_VERSION,
-    exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : '',
+    exportedAt:
+      typeof parsed.exportedAt === 'string'
+        ? ensureBoundedString(parsed.exportedAt, 'exportedAt', 200)
+        : '',
     tags: bundleTags,
     contacts: validatedContacts,
   }
